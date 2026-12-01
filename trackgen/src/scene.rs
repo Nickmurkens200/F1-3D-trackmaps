@@ -249,6 +249,11 @@ pub fn build_tracks(cx: &mut Ctx, raw_h: &Heightfield) {
         let nf: Vec<bool> = np.iter().map(|q| { while j + 1 < pts.len() && dist(*q, pts[j + 1]) <= dist(*q, pts[j]) { j += 1; } fl[j] }).collect();
         let (mut np, mut nf) = (np, nf);
         if l.closed { np.pop(); nf.pop(); }
+        // smooth the geometry (±6 m) so joins between OSM ways never leave a jog; keep open ends fixed
+        let xs = smooth(&np.iter().map(|p| p.0).collect::<Vec<_>>(), l.closed, 3, 2);
+        let ys = smooth(&np.iter().map(|p| p.1).collect::<Vec<_>>(), l.closed, 3, 2);
+        let last = np.len() - 1;
+        let np: Vec<P2> = (0..np.len()).map(|i| if !l.closed && (i < 2 || i + 2 > last) { np[i] } else { (xs[i], ys[i]) }).collect();
         l.p = np; l.bridge = nf;
     }
     // open fragments next to a closed lap are pit lanes / access roads
@@ -388,15 +393,29 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
         let perps: Vec<P2> = (0..n).map(|i| { let d = tangent(&t.p, i, t.closed); (-d.1, d.0) }).collect();
         let at = |i: usize, off: f64, dh: f64| -> V3 { let q = t.p[i]; let pp = perps[i]; w(q.0 + pp.0 * off, q.1 + pp.1 * off, t.h[i] - b + dh) };
         let segs = if t.closed { n } else { n - 1 };
-        let curv: Vec<f64> = (0..n).map(|i| curvature(&t.p, i, t.closed, 6)).collect();
+        let curv: Vec<f64> = smooth(&(0..n).map(|i| curvature(&t.p, i, t.closed, 5)).collect::<Vec<_>>(), t.closed, 3, 2);
+        // kerb zones: corners found with hysteresis, short gaps filled, tiny zones dropped
+        let thr = 1.0 / cfg.build.kerb_radius;
+        let mut zone = vec![false; n];
+        { let mut on = false; for i in 0..n { let a = curv[i].abs(); if !on && a > thr { on = true; } else if on && a < thr * 0.6 { on = false; } zone[i] = on; } }
+        let fill = |z: &mut Vec<bool>, val: bool, maxlen: usize| { let mut i = 0; while i < n { if z[i] == val { i += 1; continue; } let s0 = i; while i < n && z[i] != val { i += 1; }
+            if s0 > 0 && i < n && i - s0 <= maxlen { for k in s0..i { z[k] = val; } } } };
+        fill(&mut zone, true, 6);   // close gaps of <= 12 m
+        fill(&mut zone, false, 5);  // drop zones of <= 10 m
+        // which side is the inside of each zone (sign of the mean curvature in the zone)
+        let mut inside = vec![0.0f64; n];
+        { let mut i = 0; while i < n { if !zone[i] { i += 1; continue; } let s0 = i; while i < n && zone[i] { i += 1; }
+            let m: f64 = curv[s0..i].iter().sum::<f64>(); for k in s0..i { inside[k] = m.signum(); } } }
+        let on_pit = |q: P2| cx.tracks.iter().filter(|o| o.pit).any(|o| o.p.iter().any(|m| dist(*m, q) < o.width / 2.0 + 0.5));
         for s in 0..segs {
             let (i, j) = (s, (s + 1) % n);
             if dist(t.p[i], t.p[j]) > 12.0 { continue; }
             let col = if t.pit { pit_asphalt } else { asphalt };
             let lift = if t.pit { 0.18 } else { 0.22 };
-            road.up_quad(at(i, -hw, lift), at(j, -hw, lift), at(j, hw, lift), at(i, hw, lift), col);
             // where a pit lane runs onto the race track, the race track's surface and lines win
             let on_lap = |q: P2| cx.tracks.iter().filter(|o| !o.pit).any(|o| o.p.iter().any(|m| dist(*m, q) < o.width / 2.0 + 0.6));
+            if t.pit && on_lap(t.p[i]) && on_lap(t.p[j]) { continue; }
+            road.up_quad(at(i, -hw, lift), at(j, -hw, lift), at(j, hw, lift), at(i, hw, lift), col);
             // white edge lines
             for sgn in [-1.0, 1.0] {
                 if t.pit && (on_lap((t.p[i].0 + perps[i].0 * sgn * (hw - 0.3), t.p[i].1 + perps[i].1 * sgn * (hw - 0.3))) || on_lap((t.p[j].0 + perps[j].0 * sgn * (hw - 0.3), t.p[j].1 + perps[j].1 * sgn * (hw - 0.3)))) { continue; }
@@ -414,10 +433,13 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
                 }
             }
             // kerbs on corners
-            if !t.pit && curv[i].abs() > 1.0 / cfg.build.kerb_radius {
-                let col = kerb[(s / 1) % kerb.len()];
+            if !t.pit && zone[i] && zone[j] {
+                let col = kerb[s % kerb.len()];
                 for sgn in [-1.0, 1.0] {
-                    paint.up_quad(at(i, sgn * (hw - 0.15), 0.27), at(j, sgn * (hw - 0.15), 0.27), at(j, sgn * (hw + 1.2), 0.27), at(i, sgn * (hw + 1.2), 0.27), col);
+                    let kq = (t.p[i].0 + perps[i].0 * sgn * (hw + 0.5), t.p[i].1 + perps[i].1 * sgn * (hw + 0.5));
+                    if on_pit(kq) { continue; }
+                    let wide = if sgn == inside[i] { 1.5 } else { 2.0 };
+                    paint.up_quad(at(i, sgn * (hw - 0.15), 0.27), at(j, sgn * (hw - 0.15), 0.27), at(j, sgn * (hw + wide), 0.27), at(i, sgn * (hw + wide), 0.27), col);
                 }
             }
         }
@@ -435,6 +457,8 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
                 if side == 0.0 { prev = None; continue; }
                 let sgn = side.signum();
                 let wq = (q.0 + perps[i].0 * sgn * (hw + 0.6), q.1 + perps[i].1 * sgn * (hw + 0.6));
+                // only where pit lane and race track are really side by side with a gap between them
+                if cx.tracks.iter().filter(|o| !o.pit).any(|o| o.p.iter().any(|m| dist(*m, q) < o.width / 2.0 + hw + 1.2)) { prev = None; continue; }
                 if cx.tracks.iter().filter(|o| !o.pit).any(|o| o.p.iter().any(|m| dist(*m, wq) < o.width / 2.0 + 1.5)) { prev = None; continue; }
                 let p3 = at(i, sgn * (hw + 0.6), 0.0);
                 if let Some(pv) = prev { walls.wall(pv, p3, 0.5, 1.3, concrete, concrete); }
@@ -930,9 +954,7 @@ pub fn parking(cx: &mut Ctx, m: &mut Mesh, cars: &mut Mesh) {
             let r = ccw(&clip_rect(&ccw(r), cx.ext.0, cx.ext.1, cx.ext.2, cx.ext.3));
             if r.len() < 3 || !cx.inside(centroid(&r)) { continue; }
             let col = hex("#9d9e9c");
-            let (pts, idx) = triangulate(&r, &[]);
-            for t in idx.chunks(3) { if t.len() == 3 { let (p, q, s) = (pts[t[0]], pts[t[1]], pts[t[2]]);
-                m.tri(w(p.0, p.1, cx.h(p.0, p.1) - cx.base + 0.08), w(q.0, q.1, cx.h(q.0, q.1) - cx.base + 0.08), w(s.0, s.1, cx.h(s.0, s.1) - cx.base + 0.08), [0.0, 1.0, 0.0], col); } }
+            let _ = (&col, &m); // surface comes from the ground classes (paved), so it can never cover the track
             // cars, aligned with the longest edge
             let area = signed_area(&r);
             if area > 60000.0 || ncars >= cx.cfg.build.max_cars { continue; }
@@ -946,7 +968,7 @@ pub fn parking(cx: &mut Ctx, m: &mut Mesh, cars: &mut Mesh) {
                 let mut u = -ext;
                 while u < ext {
                     let q = (cen.0 + u * c - v * s, cen.1 + u * s + v * c);
-                    if point_in_poly(q, &r) && rng.f() < 0.6 && cx.track_dist(q) > 4.0 && ncars < cx.cfg.build.max_cars {
+                    if point_in_poly(q, &r) && rng.f() < 0.6 && cx.track_dist(q) > cx.cfg.build.barrier_offset.unwrap_or(if cx.street { 4.0 } else { 11.0 }) + 5.0 && ncars < cx.cfg.build.max_cars {
                         let mut pick = (rng.f() * tot as f64) as i32; let mut cc = palette[0].0;
                         for (h, wgt) in palette { if pick < wgt { cc = h; break; } pick -= wgt; }
                         let col = hex(cc);
