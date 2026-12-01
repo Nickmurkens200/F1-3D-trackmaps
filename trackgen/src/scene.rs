@@ -14,7 +14,7 @@ pub struct Ctx<'a> {
     pub ext: (f64, f64, f64, f64), // xmin, nmin, xmax, nmax
     pub base: f64,
     pub tracks: Vec<TrackLine>,
-    pub hash: HashMap<(i64, i64), Vec<(P2, f64)>>, // track sample -> half width
+    pub hash: HashMap<(i64, i64), Vec<(P2, f64, f64)>>, // track sample -> half width, height
     pub buildings: Vec<Vec<P2>>,
     pub log: Vec<String>,
     /// track height profile measured from the reference model: (x, n) -> height
@@ -43,14 +43,28 @@ impl<'a> Ctx<'a> {
         let (ci, cj) = ((p.0 / HC).floor() as i64, (p.1 / HC).floor() as i64);
         let mut best = f64::MAX;
         for di in -4..=4 { for dj in -4..=4 {
-            if let Some(v) = self.hash.get(&(ci + di, cj + dj)) { for (q, hw) in v { best = best.min(dist(p, *q) - hw); } }
+            if let Some(v) = self.hash.get(&(ci + di, cj + dj)) { for (q, hw, _) in v { best = best.min(dist(p, *q) - hw); } }
         } }
         best
     }
+    /// height of the track surface under/near `p` (lowest of overlapping pieces), if p is within `margin` of a track edge
+    pub fn track_height(&self, p: P2, margin: f64) -> Option<f64> {
+        let (ci, cj) = ((p.0 / HC).floor() as i64, (p.1 / HC).floor() as i64);
+        let mut best: Option<(f64, f64)> = None;
+        for di in -2..=2 { for dj in -2..=2 {
+            if let Some(v) = self.hash.get(&(ci + di, cj + dj)) { for (q, hw, h) in v {
+                let d = dist(p, *q) - hw;
+                if d < margin && best.map(|b| d < b.0).unwrap_or(true) { best = Some((d, *h)); }
+            } }
+        } }
+        best.map(|b| b.1)
+    }
     fn index_tracks(&mut self) {
         self.hash.clear();
-        for t in &self.tracks { for q in &t.p {
-            self.hash.entry(((q.0 / HC).floor() as i64, (q.1 / HC).floor() as i64)).or_default().push((*q, t.width / 2.0));
+        for t in &self.tracks { for (i, q) in t.p.iter().enumerate() {
+            let h = t.h.get(i).copied().unwrap_or(0.0);
+            if t.bridge.get(i).copied().unwrap_or(false) { continue; }
+            self.hash.entry(((q.0 / HC).floor() as i64, (q.1 / HC).floor() as i64)).or_default().push((*q, t.width / 2.0, h));
         } }
     }
 }
@@ -75,7 +89,8 @@ pub fn classify(c: [f32; 3]) -> u8 {
     let lum = (r + g + b) / 3.0;
     let sat = r.max(g).max(b) - r.min(g).min(b);
     if b > g + 0.02 && b > r + 0.05 && lum < 0.5 { return WATER; }
-    if g >= r * 0.98 && g >= b * 1.04 && sat > 0.035 {
+    if b >= g - 0.01 && b > r + 0.02 && lum < 0.33 { return WATER; } // dark lake / sea water
+    if g >= r * 0.98 && g >= b + 0.02 && sat > 0.035 {
         return if lum < 0.2 { FOREST } else if lum > 0.42 { LGRASS } else { GRASS };
     }
     if r > g + 0.025 && r > b + 0.1 && sat > 0.1 { return if lum > 0.5 { SAND } else { GRAVEL }; }
@@ -373,10 +388,10 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
             let (i, j) = (s, (s + 1) % n);
             if dist(t.p[i], t.p[j]) > 12.0 { continue; }
             let col = if t.pit { pit_asphalt } else { asphalt };
-            road.up_quad(at(i, -hw, 0.15), at(j, -hw, 0.15), at(j, hw, 0.15), at(i, hw, 0.15), col);
+            road.up_quad(at(i, -hw, 0.22), at(j, -hw, 0.22), at(j, hw, 0.22), at(i, hw, 0.22), col);
             // white edge lines
             for sgn in [-1.0, 1.0] {
-                paint.up_quad(at(i, sgn * (hw - 0.45), 0.18), at(j, sgn * (hw - 0.45), 0.18), at(j, sgn * (hw - 0.2), 0.18), at(i, sgn * (hw - 0.2), 0.18), white);
+                paint.up_quad(at(i, sgn * (hw - 0.45), 0.25), at(j, sgn * (hw - 0.45), 0.25), at(j, sgn * (hw - 0.2), 0.25), at(i, sgn * (hw - 0.2), 0.25), white);
             }
             // bridge sides
             if t.bridge[i] {
@@ -393,7 +408,7 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
             if !t.pit && curv[i].abs() > 1.0 / cfg.build.kerb_radius {
                 let col = kerb[(s / 1) % kerb.len()];
                 for sgn in [-1.0, 1.0] {
-                    paint.up_quad(at(i, sgn * (hw - 0.15), 0.21), at(j, sgn * (hw - 0.15), 0.21), at(j, sgn * (hw + 1.2), 0.21), at(i, sgn * (hw + 1.2), 0.21), col);
+                    paint.up_quad(at(i, sgn * (hw - 0.15), 0.27), at(j, sgn * (hw - 0.15), 0.27), at(j, sgn * (hw + 1.2), 0.27), at(i, sgn * (hw + 1.2), 0.27), col);
                 }
             }
         }
@@ -724,6 +739,10 @@ pub fn trees(cx: &mut Ctx, m: &mut Mesh) {
         if !cx.inside(q) || cx.track_dist(q) < 6.0 { continue; }
         if cx.buildings.iter().any(|r| point_in_poly(q, r)) { continue; }
         let _ = forest_col;
+        { let hf = &cx.hf; let i = (((q.0 - hf.x0) / hf.res).round().max(0.0) as usize).min(hf.nx - 1); let j = (((q.1 - hf.n0) / hf.res).round().max(0.0) as usize).min(hf.ny - 1);
+          if !cx.lu.is_empty() && cx.lu[j * hf.nx + i] == 1 { continue; } }
+        if cx.sea.map(|l| cx.h(q.0, q.1) <= l + 0.6).unwrap_or(false) { continue; }
+        if classify(cx.sat(q.0, q.1, 2.0)) == WATER { continue; }
         let hgt = rng.range(9.0, 17.0) * sz;
         let roll = rng.f();
         let kind = match style {

@@ -32,7 +32,9 @@ fn terrain(cx: &Ctx, lu: &[u8], pal: &[[f32; 3]; 10]) -> (Mesh, Mesh) {
         let at = |i: i64, j: i64| cls[(j.clamp(0, chh as i64) as usize) * (cw + 1) + i.clamp(0, cw as i64) as usize];
         for j in 0..=chh { for i in 0..=cw {
             let x = cx0 + (cx1 - cx0) * i as f64 / cw as f64; let n = cn0 + (cn1 - cn0) * j as f64 / chh as f64;
-            let h = cx.h(x, n) - cx.base;
+            let mut h = cx.h(x, n) - cx.base;
+            // the ground never pokes through the asphalt
+            if let Some(th) = cx.track_height((x, n), 1.5) { h = h.min(th - cx.base - 0.05); }
             let (gx, gn) = cx.hf.grad(x, n);
             let mut cnt = [0u8; 10];
             for dj in -1..=1 { for di in -1..=1 { cnt[at(i as i64 + di, j as i64 + dj) as usize] += 1; } }
@@ -129,7 +131,7 @@ fn build(dir: &Path, root: &Path) -> Result<()> {
         for j in 0..ny { for i in 0..nx {
             let (x, n) = (x0 + i as f64 * res, n0 + j as f64 * res);
             let k = j * nx + i; let h = cx.hf.h[k] as f64;
-            let wet = scene::classify(cx.sat(x, n, 3.0)) == scene::WATER;
+            let wet = scene::classify(cx.sat(x, n, 3.0)) == scene::WATER || scene::classify(cx.sat(x, n, 12.0)) == scene::WATER || (raw.h[k] as f64) < lvl - 0.5;
             if wet && h < lvl + 4.0 && cx.track_dist((x, n)) > 8.0 { cx.hf.h[k] = (lvl - 3.0) as f32; }
             else if h < lvl + 0.4 { cx.hf.h[k] = (lvl + 0.4) as f32; }
         } }
