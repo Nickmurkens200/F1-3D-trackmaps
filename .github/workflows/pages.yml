@@ -18,15 +18,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Collect the website (viewer + maps, without the big Sketchfab templates)
+      - name: Collect the website (the F1 2026 Circuit Maps app in web/)
         run: |
-          mkdir -p site/tracks
-          cp index.html .nojekyll site/
-          cp -r viewer site/
-          for d in tracks/*/; do
-            n=$(basename "$d"); mkdir -p "site/tracks/$n"
-            cp "$d/index.html" "$d/track.glb" "site/tracks/$n/"
-          done
+          mkdir -p site
+          cp -r web/. site/
+          touch site/.nojekyll
           du -sh site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
