@@ -1,0 +1,79 @@
+slug        = "monaco"
+name        = "Circuit de Monaco"
+grand_prix  = "Monaco Grand Prix"
+round       = 7
+country     = "Monaco"
+city        = "Monte Carlo"
+layout_year = 2026
+length_km   = 3.337
+turns       = 19
+center      = [43.7368, 7.4258]
+# Area to model: whole circuit + ~250 m margin incl. Port Hercule (south, west, north, east)
+bbox        = [43.7300, 7.4180, 43.7435, 7.4335]
+# OSM ways of the GP lap (public streets + highway=raceway connectors), in lap order from the
+# start/finish line on Boulevard Albert 1er. Pit lane: 850261588 ("Voie des stands", role pit_lane);
+# pit exit: 1388331347 ("Sortie des stands") - both NOT included below.
+# relation = 148194
+raceway_way_ids = [
+  166399479, 1453878835, 1081401616, 157719644, 254596486, 1551240830, 1551240829,
+  161775592, 1082515450, 161752645, 4229658, 4230009, 4230006, 434567309, 166399501,
+  568187257, 4230007, 1148675745, 1470365906, 1470365907, 1148199871, 41929969,
+  4230891, 1230247123, 160004393, 4229536, 1451501763, 348019480, 1081401613,
+  485746484, 503475642, 1081401614, 214636589, 1081401615, 39839529, 1081401617,
+  168681959, 60767229, 4226740, 1019174508,
+]
+start_finish = [43.7350269, 7.4212652]
+direction   = "clockwise"
+
+[sketchfab]
+uid     = "77a7a29b4f5b4380970828e3f724e62f"
+title   = "Circuit de Monaco F1"
+author  = "neosearch"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/77a7a29b4f5b4380970828e3f724e62f"
+
+[colors]
+asphalt         = "#45474b"
+kerb            = ["#d21f26", "#ffffff"]
+kerb_alt        = []
+runoff_paint    = ["#2a5caa"]
+gravel          = "#c9b48a"
+grass           = "#5a8a3a"
+barrier_armco   = "#c5c9cd"
+barrier_tecpro  = ["#ffffff", "#d21f26", "#6b4a2e", "#111111", "#c8a96a"]
+wall_concrete   = "#e2ddd2"
+fence           = "#8f969c"
+grandstand_seat = "#2b55a3"
+grandstand_roof = "#f2f2f2"
+pit_building    = "#f4f4f2"
+pit_roof        = "#d6d6d6"
+start_line      = "#ffffff"
+water           = "#1f6f8b"
+
+[notes]
+text = """
+Street circuit on public roads of Monte Carlo / La Condamine, built around Port Hercule; ~42 m elevation change
+(lowest at the harbour ~7 m, highest at Casino Square ~49 m). Lap runs clockwise.
+Landmarks to model (approx lat, lon):
+- Start/finish + pit straight, Boulevard Albert 1er: 43.7350, 7.4213; temporary pit garages between track and quay, 43.7330-43.7352, 7.4218-7.4228
+- T1 Sainte-Devote (with church of Sainte-Devote, tecpro wall): 43.7369, 7.4218
+- Beau Rivage climb, Avenue d'Ostende: 43.7374, 7.4245
+- T3 Massenet / T4 Casino Square: 43.7380, 7.4268 / 43.7392, 7.4274
+- Casino de Monte-Carlo (Beaux-Arts, cream/ochre stone, green-grey copper roofs, two towers): 43.7393, 7.4281
+- Hotel de Paris (cream facade, west side of Casino Square): 43.7386, 7.4278
+- Cafe de Paris (east side of square): 43.7397, 7.4285
+- T5 Mirabeau: 43.7411, 7.4288
+- T6 Fairmont (Grand Hotel) hairpin, slowest corner, under/next to the Fairmont Monte Carlo hotel: 43.7410, 7.4299
+- T7 Mirabeau Bas / T8 Portier: 43.7404, 7.4300 / 43.7405, 7.4303
+- Tunnel under the Fairmont hotel, Boulevard Louis II (curving right, ~350 m, OSM way 4230891): 43.7404, 7.4303 -> 43.7378, 7.4280
+- T10-11 Nouvelle Chicane (harbour-front exit of tunnel): 43.7373, 7.4262
+- T12 Tabac: 43.7370, 7.4247
+- T13-16 Swimming Pool complex (Piscine Rainier III, Quai Albert 1er): 43.7358, 7.4224
+- T17-18 La Rascasse (restaurant/bar): 43.7328, 7.4233
+- T19 Anthony Noghes: 43.7325, 7.4224
+- Port Hercule harbour (moored superyachts, white hulls, along Quai Antoine 1er/Quai des Etats-Unis): 43.7350, 7.4250
+- Yacht Club de Monaco (modern white building, ship-like): 43.7381, 7.4270
+- Le Rocher / Prince's Palace and Oceanographic Museum cliff (south side of harbour): 43.7312, 7.4199
+- Dense hillside apartment blocks in cream/ochre/salmon-pink/terracotta with terracotta roofs ring the harbour.
+OSM gaps: a ~20 m connection on Avenue de Monte-Carlo (between ways 254596486 and 1551240830) is missing from the relation; the generator should bridge it.
+"""

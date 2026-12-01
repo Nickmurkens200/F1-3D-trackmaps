@@ -1,0 +1,52 @@
+slug        = "usa-austin-cota"
+name        = "Circuit of the Americas"
+grand_prix  = "United States Grand Prix"
+round       = 19
+country     = "United States"
+city        = "Austin, Texas"
+layout_year = 2026                     # unchanged GP layout since 2012 (resurfaced 2022/2024, kerb/run-off tweaks 2024)
+length_km   = 5.513
+turns       = 20
+center      = [30.1347, -97.6340]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [30.1275, -97.6462, 30.1420, -97.6218]
+# OSM way ids of the current GP layout (highway=raceway), in driving order from the start line.
+# From OSM circuit relation 6537729 ("Circuit of the Americas"); pit lane 514836373 excluded.
+raceway_way_ids = [
+  118258939, 118258950, 118258954, 118258956, 514758200, 514820043, 514820041,
+  118258930, 118258958, 118258962, 118258931, 118258929, 118258946, 118258935,
+  118258951, 118258940, 1571489343, 118258942, 118258947, 118258943, 118258961,
+  118258928, 514836010, 118258933, 118258937, 118258952, 514836011, 118256423,
+  118258957, 118258959,
+]
+start_finish = [30.13189, -97.63983]   # OSM node 7909207460 (role=start) on the main straight
+direction   = "anticlockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "e1e94a86bba442309816bb7eb7fa1cb6"
+title   = "circuit of the americas"
+author  = "amogusstrikesback2"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/e1e94a86bba442309816bb7eb7fa1cb6"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#c8102e", "#ffffff"]   # red/white kerbs (COTA signature red)
+kerb_alt        = ["#1f4fa8", "#ffffff"]   # blue/white sections / blue-painted kerb ends
+runoff_paint    = ["#c8102e", "#ffffff", "#1f4fa8"]  # red-white-blue striped asphalt run-off (T1, T12, T19/20 etc.)
+gravel          = "#b9a27a"                # incl. resin-bound "fake gravel" insert at T11 exit (2024)
+grass           = "#7c8a4a"                # dry, sun-bleached Texas grass (green-olive, browner by October)
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#c8102e", "#ffffff", "#1a1a1a", "#1f4fa8"]  # red barriers + sponsor boards
+wall_concrete   = "#d6d2c8"
+fence           = "#8f969c"
+grandstand_seat = "#7f8489"                # grey/silver seats; red accents on Main Grandstand
+grandstand_roof = "#f2f2f0"                # white PTFE tensile canopy, Main Grandstand
+pit_building    = "#e9e9e6"                # white/light grey with red steel accents
+pit_roof        = "#c9ccce"
+start_line      = "#ffffff"
+water           = "#5a7080"                # small retention ponds
+
+[notes]
+text = "Anticlockwise, 20 turns, ~40 m elevation change: steep uphill run from the start to the blind hairpin Turn 1 (crest ~30.1305,-97.6372), then the fast Esses (T3-T9) modelled on Silverstone's Maggotts/Becketts. Long back straight T11->T12 (~1 km, DRS). Observation Tower: 77 m (251 ft) red steel 'veil' tower by Miro Rivera Architects at 30.1342,-97.6379 inside the T16-T18 stadium section; its red tubes cascade down into a canopy over the Germania Insurance (Velocity) Amphitheater stage at 30.1347,-97.6383. Main Grandstand (white PTFE tensile canopy on cantilevered steel trusses, framed by red steel pipes) on the outside of the main straight opposite the pit building/garages (~30.1330,-97.6412); paddock ~30.1336,-97.6404. Grand Plaza between tower and pits. Turn 15 grandstands ~30.1358,-97.6379; large Turn 1 hillside grandstand/GA ~30.1300,-97.6370. COTA Karting track (OSM 741114682) and the former Bold Stadium near the paddock. The National/short-track layouts (relation 20260686) are not part of the GP lap. Painted red/white/blue run-off stripes are tagged in OSM as motorsport=run-off multipolygons with surface:colour."

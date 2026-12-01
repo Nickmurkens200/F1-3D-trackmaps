@@ -1,0 +1,74 @@
+slug        = "italy-monza"
+name        = "Autodromo Nazionale Monza"
+grand_prix  = "Italian Grand Prix"
+round       = 14
+country     = "Italy"
+city        = "Monza"
+layout_year = 2026                     # 2000+ GP layout, resurfaced/re-kerbed 2024 (layout unchanged)
+length_km   = 5.793
+turns       = 11
+center      = [45.6216, 9.2888]
+# Whole GP loop + pits/paddock/grandstands + old high-speed banking + ~250 m margin (S, W, N, E)
+bbox        = [45.6085, 9.2765, 45.6340, 9.3002]
+# OSM relation 284565 (type=circuit) members: GP loop (20 ways) + pit lane 38168747.
+# Excludes Sopraelevata/banking, Raccordo Junior, Tondo, motorcycle Variante del Rettifilo (38168756), ex Circuito Pirelli.
+raceway_way_ids = [
+  19842206,    # Rettifilo di partenza (main straight, S/F)
+  179968242,   # Variante del Rettifilo (T1-2, car version)
+  179968264,
+  179968220,   # Curva Biassono (T3)
+  179968262,
+  179968245,   # Variante della Roggia (T4-5)
+  179968263,
+  179968229,   # Lesmo 1 (T6)
+  179968251,
+  179968230,   # Lesmo 2 (T7)
+  179968252,
+  179968228,   # Curva del Serraglio
+  1443867792,  # (under the old banking, covered)
+  1443867793,  # (covered = underpass beneath banking)
+  179968254,
+  179968226,   # Curva Vialone
+  179968249,
+  179968239,   # Variante Ascari (T8-10)
+  179968257,
+  179968234,   # Curva Alboreto / Parabolica (T11)
+  38168747,    # Pit Lane
+]
+start_finish = [45.6190, 9.2812]       # OSM node 1828499259 (start/finish of relation 284565)
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable current-layout model, reference only
+uid     = "25ed955115094de382935aa6d1a1e9c6"
+title   = "Autodromo Nazionale Monza Circuit 2020 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/25ed955115094de382935aa6d1a1e9c6"
+
+# Real-life colours (hex). Approximations from current (2024-2026) TV/photo coverage; see source.md.
+[colors]
+asphalt         = "#2f3134"            # 2024 resurfacing: noticeably darker, smoother surface (Pirelli)
+kerb            = ["#d0202a", "#ffffff"]   # classic Monza red/white kerbs
+kerb_alt        = ["#f2c500", "#1a1a1a"]   # yellow sausage / track-limit kerbs at chicane exits
+runoff_paint    = ["#3f8f3a"]              # green painted strips behind kerbs (Ascari, Lesmo, Parabolica exit)
+gravel          = "#c8b58c"                # gravel traps (re-instated at Rettifilo & Roggia in 2024)
+grass           = "#5a8a35"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#1e7a3c", "#d0202a", "#ffffff", "#f2c500", "#111111"]  # Heineken green, red, Pirelli yellow sponsor boards
+wall_concrete   = "#d6d2c8"
+fence           = "#9aa0a6"
+grandstand_seat = "#2f5d9e"                # uncertain: mixed blue plastic seats / grey concrete bleachers
+grandstand_roof = "#e6e6e3"                # white/light-grey canopies (Centrale, Laterali)
+pit_building    = "#e4e2dc"                # light grey/white Palazzina Box
+pit_roof        = "#f2f2f0"                # white tensile membrane over pits (permanent roof works 2025-26)
+start_line      = "#ffffff"
+water           = "#3f6f8f"
+
+[notes]
+text = """
+Monza is a fast clockwise loop inside the walled Parco di Monza; dense tall deciduous park trees (oak, hornbeam, plane; foliage ~#3e6b2c) surround almost the whole track.
+Old high-speed oval ('Sopraelevata', 1955, ~80 cm thick reinforced concrete on pillars, weathered grey ~#9e9a90 with dark moss streaks) still stands: south banking around 45.6115, 9.2840 (just outside/below Parabolica), north banking around 45.6245, 9.2880; the GP track passes UNDER the north banking between Curva del Serraglio and Vialone (OSM ways 1443867792/1443867793, covered=yes) and the old oval's straight runs parallel to the main straight on the east side.
+Landmarks: start/finish 45.6190, 9.2812 with Tribuna Centrale (main grandstand, west side, 45.6193, 9.2806) and podium tower overhanging the pit straight (45.6165, 9.2809); Palazzina Box pit building 45.6163, 9.2811; Torre Sud / Torre Nord timing towers 45.6162, 9.2806 and 45.6214, 9.2813.
+Variante del Rettifilo (T1-2) 45.6246, 9.2822; Curva Biassono (Curva Grande) 45.6292, 9.2836; Variante della Roggia 45.6303, 9.2915; Lesmo 1 45.6312, 9.2962; Lesmo 2 45.6284, 9.2968; Curva del Serraglio 45.6265, 9.2921; Variante Ascari 45.6215, 9.2855 with Tribune Ascari on the outside; Curva Alboreto (Parabolica) 45.6120, 9.2820 with large asphalt run-off and Tribuna Parabolica/Laterale Parabolica stands.
+Lambro river and Villa Reale are outside the bbox to the south-east/south; the Junior track (Raccordo Junior) and old Pirelli road-course remnants lie inside the loop (do not render as GP track).
+"""

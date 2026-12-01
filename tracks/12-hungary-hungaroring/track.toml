@@ -1,0 +1,58 @@
+slug        = "hungaroring"
+name        = "Hungaroring"
+grand_prix  = "Hungarian Grand Prix"
+round       = 12
+country     = "Hungary"
+city        = "Mogyoród"
+layout_year = 2026                     # layout unchanged since 2003; pit building + main grandstand rebuilt 2024-26
+length_km   = 4.381
+turns       = 14
+center      = [47.5830, 19.2494]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [47.5753, 19.2390, 47.5907, 19.2599]
+# OSM way ids of the current GP layout (highway=raceway), members of circuit relation 284557.
+# 231328650 = T1 -> T14 (3588 m), 1333262244 = main straight T14 -> T1 (779 m). Pit lane (not track): 231417580.
+raceway_way_ids = [231328650, 1333262244]
+start_finish = [47.5799, 19.2465]      # on the main straight opposite the new main grandstand (approx.)
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "33392c9fe6884df6b696ab84053fd0c7"
+title   = "Hungaroring 2020 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/33392c9fe6884df6b696ab84053fd0c7"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d0202a", "#ffffff"]   # red/white (track-limit kerbs, e.g. T4, T11, T12)
+kerb_alt        = ["#2f8a3e", "#ffffff"]   # green/white -> with red forms the Hungarian tricolour scheme
+runoff_paint    = ["#2f7a45"]              # green-painted asphalt strips beyond kerbs (approx.)
+gravel          = "#c8b48c"
+grass           = "#6a8a3a"                # dry summer grass (race held late July)
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#d0202a", "#ffffff", "#1f3f8f", "#111111"]
+wall_concrete   = "#d8d5ce"
+fence           = "#9aa0a6"
+grandstand_seat = "#5b636d"                # new main grandstand, grey bucket seats (uncertain)
+grandstand_roof = "#eceeef"
+pit_building    = "#f2f2f0"                # new 2025 main building: white/light facade with long dark glazing bands
+pit_roof        = "#c9ccce"
+start_line      = "#ffffff"
+water           = "#4a6f7f"
+
+[notes]
+text = """
+Clockwise, 4.381 km, 14 turns; set in a shallow valley so most of the track is visible from the hillside spectator banks.
+Corner names (OSM nodes): T1 Piquet (47.5823, 19.2423), Mansell (47.5862, 19.2506), Mogyoród (47.5883, 19.2503),
+Buda (47.5850, 19.2540), Pest (47.5847, 19.2556), Duna (47.5827, 19.2556), Alesi (47.5815, 19.2566),
+Schumacher (47.5786, 19.2530), Szisz (47.5778, 19.2518), Senna/T14 (47.5798, 19.2503), Hamilton (47.5810, 19.2483), Forrás (47.5825, 19.2476).
+New pit/main building (opened 2025, >340 m long, 36+4 garages, VIP terrace above pit lane) on the north (infield) side
+of the main straight around (47.5797, 19.2478); new covered main grandstand (10,000+ seats, replaced Super Gold) opposite on the
+south side around (47.5790, 19.2472); two tunnels under the straight at either end connect them. OSM footprints of these
+buildings may still be the pre-2025 ones.
+Pit lane runs along the north side of the straight, entry after T14 (47.5793, 19.2503), exit before T1 (47.5821, 19.2424).
+Infield: small lake (47.5846, 19.2498), Groupama driver-training centre / skid pans (47.5861, 19.2528), Kart Center (47.5808, 19.2495).
+Main entrance and office (47.5832, 19.2420). Aquaréna water park lies just east of the bbox (~47.581, 19.263).
+"""

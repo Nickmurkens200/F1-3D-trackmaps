@@ -1,0 +1,57 @@
+slug        = "malaysia-sepang"
+name        = "Sepang International Circuit"
+grand_prix  = "Bahrain Grand Prix in Malaysia"
+round       = 17
+country     = "Malaysia"
+city        = "Sepang, Selangor"
+layout_year = 2026                     # F1 GP layout (unchanged since 1999; 2016 resurfacing/re-profiling)
+length_km   = 5.543
+turns       = 15
+center      = [2.7609, 101.7378]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+# Includes pit/paddock, Main Grandstand (leaf roofs), K1 and F grandstands.
+bbox        = [2.7540, 101.7295, 2.7680, 101.7458]
+# OSM ways of the GP loop (members of circuit relation 284496, excl. pit lane), in driving order from T1.
+raceway_way_ids = [
+  1561055754, 1561055755, 1561055769, 1561055756, 1561055757, 1561055758,
+  144359489, 1561055759, 1561055760, 1561055761, 1561055762, 1561055763,
+  1561055764, 1561055770, 1561055771, 1561055765, 1561055766, 23410503,
+  1561055768, 1561055767,
+]
+start_finish = [2.76076, 101.73835]    # OSM node 1578189278 (relation "start" role)
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "590bf243480e43f18e588a3908daa4df"
+title   = "Sepang International Circuit 2025 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/590bf243480e43f18e588a3908daa4df"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3b3f"
+kerb            = ["#d1222b", "#ffffff"]   # red/white FIA/FIM kerbs (rebuilt 2016)
+kerb_alt        = []
+runoff_paint    = ["#3f8f4a", "#2a6fb8"]   # green abrasive run-off paint, blue edge strips
+gravel          = "#cdb98f"
+grass           = "#4e8a2e"                # lush tropical lawn
+barrier_armco   = "#c5cad0"
+barrier_tecpro  = ["#d1222b", "#ffffff", "#00a19c", "#111111"]  # F1 / Gulf Air red, white, Petronas teal boards
+wall_concrete   = "#dcd9d2"
+fence           = "#9aa0a6"
+grandstand_seat = "#1f4fa0"
+grandstand_roof = "#f2f2ee"                # white tensile membrane "hibiscus leaf" canopies
+pit_building    = "#e9eaec"
+pit_roof        = "#b9bec4"
+start_line      = "#ffffff"
+water           = "#4f7f6f"                # small drainage/retention ponds (check OSM natural=water)
+
+[notes]
+text = """
+- Main Grandstand (~2.7603, 101.7386): double-sided grandstand between the main straight (KL Straight) and the back straight (Penang Straight), roofed by a row of white tensile-membrane canopies shaped like hibiscus/oil-palm leaves (membranes replaced 2019).
+- Pit/paddock building (~2.7609, 101.7368): two-storey, 30 garages, glazed tower/control at its west end; Medical Centre at ~2.7611, 101.7390.
+- K1 Grandstand at Turn 1-2 (~2.7609, 101.7320); F Grandstand on the outside of the back section (~2.7613, 101.7430); hillside/covered stands around T15 hairpin.
+- Turn 15 hairpin and T1 are at opposite ends of the shared double-sided pit straight/back straight complex; FIA moved the pit-entry bollard at T15 before FP3 in 2026.
+- Surroundings: oil-palm plantations (dark green rows, #2f5a2a) on all sides, KLIA airport ~6 km south-west. North and South short circuits (OSM 107364033, 107364093) and kart/handling tracks exist but are not part of the GP layout.
+"""

@@ -1,0 +1,68 @@
+slug        = "belgium-spa-francorchamps"
+name        = "Circuit de Spa-Francorchamps"
+grand_prix  = "Belgian Grand Prix"
+round       = 11
+country     = "Belgium"
+city        = "Stavelot (Francorchamps)"
+layout_year = 2026                     # 7.004 km GP layout, unchanged since 2007 (run-offs revamped 2022/2025)
+length_km   = 7.004
+turns       = 19
+center      = [50.4370, 5.9686]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [50.4252, 5.9561, 50.4488, 5.9811]
+# OSM way ids of the current GP layout (highway=raceway), in racing order starting at La Source.
+# All members of OSM circuit relation 284560 (excluding pit lane 323851541); sum = 7.003 km.
+raceway_way_ids = [
+  175178443, 175178448, 126807110, 126835639, 126835637, 126835638,
+  1430527230, 24449918, 126807113, 175195997, 126807111, 126807112,
+  1359025268, 126807106, 1359025267, 126807103, 126807101, 126807109,
+  126807116, 175371353, 175371365, 126807100, 176133746, 126807114,
+  176133745, 178964809, 126807105, 637268672, 613486590, 126807099,
+]
+start_finish = [50.4441, 5.9652]      # OSM relation 284560 "start" node 258602622, on the pit straight before La Source
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "ac681fbf548144498c130c3aa0adeb54"
+title   = "Circuit de Spa-Francorchamps 2022 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/ac681fbf548144498c130c3aa0adeb54"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d8231f", "#f6c800"]   # Spa's signature red/yellow kerbs (Walloon colours)
+kerb_alt        = []
+runoff_paint    = ["#111111", "#fdda24", "#ef3340"]  # Belgian-flag stripes on Raidillon (left) and Bus Stop exit run-off
+gravel          = "#b8aa8c"
+grass           = "#4a7a34"
+barrier_armco   = "#c3c7cb"
+barrier_tecpro  = ["#d8231f", "#f6c800", "#111111", "#ffffff"]
+wall_concrete   = "#d4d2cc"
+fence           = "#8f969c"
+grandstand_seat = "#4a4f57"
+grandstand_roof = "#e6e6e6"
+pit_building    = "#e9eaeb"
+pit_roof        = "#8c9096"
+start_line      = "#ffffff"
+water           = "#5c4636"                # Eau Rouge stream: iron-rich, reddish-brown water
+
+[notes]
+text = """
+Very hilly Ardennes circuit (~100 m elevation range): lowest point at Eau Rouge stream crossing, climbs steeply up Raidillon onto the long Kemmel straight; falls again from Les Combes down to Pouhon and the Stavelot area, then climbs back via Blanchimont to the Bus Stop. Dense spruce/conifer forest (approx #2f4a2c) surrounds most of the lap, open meadows around the infield and Stavelot.
+Landmarks (approx lat, lon):
+- La Source hairpin (T1) and grandstand: 50.4462, 5.9634
+- Pit building / paddock + start-finish straight: 50.4430, 5.9665 (pit lane 50.4415-50.4460, 5.9639-5.9676)
+- Eau Rouge (bottom, stream crossing): 50.4425, 5.9705
+- Raidillon (top) with new covered Raidillon grandstand (2022, ~4,600 seats) on the left: 50.4416, 5.9719
+- Kemmel straight: 50.4385, 5.9744
+- Les Combes chicane (T5-7, gravel): 50.4309, 5.9768
+- Bruxelles (Rivage) hairpin: 50.4279, 5.9723
+- Pouhon (Double Gauche): 50.4342, 5.9707
+- Fagnes / Campus: 50.4304, 5.9659 / 50.4288, 5.9621
+- Stavelot (Courbe Paul Frere): 50.4299, 5.9596
+- Blanchimont (gravel + enlarged run-off): 50.4352, 5.9671
+- Bus Stop chicane (T18-19): 50.4415, 5.9665
+Gravel traps re-introduced 2022 at La Source, Raidillon, Les Combes, Stavelot, Blanchimont. Eau Rouge/Raidillon run-offs widened, with Belgian black-yellow-red painted run-off.
+"""

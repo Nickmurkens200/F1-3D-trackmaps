@@ -1,0 +1,54 @@
+slug        = "austria-red-bull-ring"
+name        = "Red Bull Ring"
+grand_prix  = "Austrian Grand Prix"
+round       = 9
+country     = "Austria"
+city        = "Spielberg"
+layout_year = 2026
+length_km   = 4.318
+turns       = 10
+center      = [47.2222, 14.7623]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east); includes pits, paddock, Start-Ziel grandstand
+bbox        = [47.2150, 14.7500, 47.2290, 14.7745]
+# OSM way ids of the GP layout, in driving order from T1 (members of circuit relation 5309181).
+# Excluded: pit lane 289111668, MotoGP chicane 1077423714, MotoGP long-lap 823820476.
+raceway_way_ids = [822592403, 822592404, 347958266, 822592398, 822592399, 822592400, 822592401, 822592402, 822592405, 822592406, 822592407, 822592408, 822592409, 822592410]
+start_finish = [47.2200, 14.7652]      # OSM node 13826152421 "Start Line"
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "f73494f1cdad41678cb85c59057baeb9"
+title   = "Redbull Ring 2025 Layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/f73494f1cdad41678cb85c59057baeb9"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d2202c", "#ffffff"]   # red/white kerbs
+kerb_alt        = ["#f2c500", "#d2202c"]   # yellow sausage / raised kerbs at track-limit corners
+runoff_paint    = ["#d2202c", "#1e3c8c"]   # Red Bull red + navy-blue striped asphalt run-off
+gravel          = "#c4ae86"
+grass           = "#4e7f30"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#1e3c8c", "#d2202c", "#f2c500", "#ffffff"]  # Red Bull navy/red/yellow boards and tecpro
+wall_concrete   = "#d6d3cc"
+fence           = "#9aa0a6"
+grandstand_seat = "#2a3a6e"
+grandstand_roof = "#eeeeee"
+pit_building    = "#dcdee2"
+pit_roof        = "#8f969e"
+start_line      = "#ffffff"
+water           = "#3f6f8f"
+
+[notes]
+text = """
+Hilly circuit on a hillside above the Mur valley (~65 m elevation gain from T1 up to T3 Remus); surrounded by dense spruce forest (#2f4a2a) on the slopes of the Niedere Tauern foothills, open meadows on the valley side.
+Corner names (OSM): T1 Niki Lauda Kurve (47.2194, 14.7609), T3 Remus (47.2261, 14.7543, highest point), T4 Schlossgold (47.2254, 14.7642), T6 Rauch (47.2240, 14.7593), T7 Wuerth Kurve (47.2223, 14.7604), T9 Rindt (47.2229, 14.7696), T10 Red Bull Mobile (47.2212, 14.7698).
+Start/finish straight on the south side runs downhill west; pit building/garages ("Box") on the north side of the straight (~47.2203, 14.7654); covered Start-Ziel grandstand directly opposite on the south side (~47.2198, 14.7654), white roof canopy.
+Red Bull steel bull sculpture: 17.2 m tall Corten-steel bull (rust brown #8a4a26, horns gold #c9a13b) standing on an arch, in the infield near the South-course link between T1 and T7 (approx. 47.2212, 14.7585; position uncertain).
+Steiermark grandstand at T1, Red Bull grandstand at T3 hill, Nord grandstand around T9/T10 (positions approximate).
+Pit lane (OSM 289111668) leaves at T9 Rindt and rejoins after T1; MotoGP-only chicane at T2/T3 (OSM 1077423714) is NOT part of the F1 layout.
+Run-off: large painted asphalt run-off in red/blue stripes, gravel traps added outside T9/T10 since 2024; blue track-limit line behind white edge line.
+"""

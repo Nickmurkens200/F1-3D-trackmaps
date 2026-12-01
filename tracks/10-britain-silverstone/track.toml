@@ -1,0 +1,68 @@
+slug        = "silverstone"
+name        = "Silverstone Circuit"
+grand_prix  = "British Grand Prix"
+round       = 10
+country     = "United Kingdom"
+city        = "Silverstone"
+layout_year = 2026
+length_km   = 5.891
+turns       = 18
+center      = [52.0712, -1.0168]
+# whole GP loop (52.0635..52.0789, -1.0243..-1.0093) + ~250 m margin, incl. Wing, BRDC clubhouse, Copse/Stirling/NPS grandstands
+bbox        = [52.0610, -1.0290, 52.0820, -1.0045]
+# GP loop in racing order from Abbey (T1) round to Hamilton Straight, then the Wing pit lane (Vale -> Farm)
+raceway_way_ids = [
+  169854842, 169800226, 169800223, 169800225, 169848882, 169800224, 169800222,
+  169618242, 169618240, 169618241, 169618245, 169609611, 169730588, 3571477,
+  169730585, 169730587, 169733768, 169730586, 430075118, 169733766, 169733769,
+  169733770, 169848880, 169848884, 169848881, 55224168, 55224167,
+  227902927,
+]
+start_finish = [52.0693366, -1.0221521]   # OSM node 13036050130 raceway=start/finish, Hamilton Straight opposite the Wing
+direction   = "clockwise"
+
+[sketchfab]
+uid     = "bbaf4b12d5244c76998fd44f771fc0b3"
+title   = "Silverstone Circuit 2024 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/bbaf4b12d5244c76998fd44f771fc0b3"
+
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d0202a", "#ffffff"]
+kerb_alt        = ["#2f8f3a", "#ffffff"]
+runoff_paint    = ["#2f7d4a", "#1f5fb4"]
+gravel          = "#c8b48c"
+grass           = "#4d7a30"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#1f3f8f", "#ffffff", "#d0202a", "#111111"]
+wall_concrete   = "#d8d5ce"
+fence           = "#9aa0a6"
+grandstand_seat = "#1d3f8c"
+grandstand_roof = "#eceeef"
+pit_building    = "#a5a9ad"
+pit_roof        = "#80878d"
+start_line      = "#ffffff"
+water           = "#3f6f8f"
+
+[notes]
+text = """
+GP layout since 2011 (Arena + Wing), 5.891 km, 18 turns, clockwise. Start/finish and pits on the Hamilton Straight
+(former International Pit Straight) between Club and Abbey; grid faces NE towards Abbey (T1).
+Landmarks (approx lat, lon):
+- Silverstone Wing pit & paddock building (Populous, 2011): long curved silver/anthracite building with wing-shaped roof
+  and solar panels, ~390 m long, 52.0691, -1.0217. Pit lane runs on its west side from Vale to the exit after Abbey/Farm.
+- International Paddock grandstand / The View: 52.0707, -1.0174 and 52.0722, -1.0184.
+- Hamilton Straight A grandstand (covered, opposite the Wing): 52.0687, -1.0238.
+- Club Corner grandstand: ~52.0670, -1.0245. Abbey grandstand: 52.0711, -1.0207.
+- Old National Pit Straight with old pit garages, Woodcote–Copse: 52.0788, -1.0150; National Pit Straight grandstand 52.0793, -1.0177.
+- BRDC Clubhouse (curved glass, fabric terrace roof) at Woodcote: 52.0778, -1.0189. BRDC Farm: 52.0729, -1.0191.
+- Silverstone Museum (former WWII hangar) & Experience: 52.0744, -1.0219.
+- Copse A–D and Stirling A/B grandstands (north): 52.0790, -1.0115 / 52.0794, -1.0131.
+- Maggotts–Becketts–Chapel complex (east): 52.0730, -1.0098; Becketts grandstand 52.0719, -1.0085; Chapel grandstand 52.0697, -1.0097.
+- Hangar Straight runs SW to Stowe (52.0638, -1.0170); Stowe/Vale grandstands; Stowe Circuit infield 52.0680, -1.0160.
+- Luffield (slow 180° right) & Luffield grandstands: 52.0765, -1.0210; Wellington Straight grandstand 52.0760, -1.0160.
+- Hilton Garden Inn hotel on the infield near Village/Farm; karting track inside Luffield/Brooklands area.
+- Terrain is almost flat (former RAF airfield); gravel traps at Copse, Maggotts, Stowe, Club, Abbey, Luffield, large painted asphalt run-offs elsewhere.
+"""

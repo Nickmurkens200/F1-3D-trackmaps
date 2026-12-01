@@ -1,0 +1,67 @@
+slug        = "australia-albert-park"
+name        = "Albert Park Circuit"
+grand_prix  = "Australian Grand Prix"
+round       = 1
+country     = "Australia"
+city        = "Melbourne"
+layout_year = 2026                     # 2022 reprofile (T9/10 chicane removed) + 2025 T6/T7 kerb/gravel tweaks; unchanged for 2026
+length_km   = 5.278
+turns       = 14
+center      = [-37.8459, 144.9704]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [-37.8565, 144.9592, -37.8355, 144.9815]
+# Street circuit: the GP loop runs on public park roads (Aughtie Drive, Albert Road Drive,
+# Lakeside Drive, Ross Gregory Drive) that are tagged highway=unclassified/tertiary/service,
+# NOT highway=raceway. These are the way members of OSM circuit relation 280443
+# ("Albert Park Circuit", type=circuit, highway=raceway). First id = pit lane (role pit_lane).
+raceway_way_ids = [
+  28119448,
+  987030977, 784076843, 784076839, 987030969, 1070446542, 784087846, 987030978,
+  987030966, 784083210, 987030982, 1050371045, 1013633268, 1013633269, 1050342733,
+  1021617920, 1021617874, 15856988, 979723480, 987030968, 784071296, 979723479,
+  979723477, 1253159342, 979723478, 1126808201, 987030972, 987030985, 987030974,
+  987030973, 784076847,
+]
+start_finish = [-37.85006, 144.96898]  # OSM node 9123374386 raceway=start-finish (Aughtie Drive)
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "98baf7817404430f9caaa5cee7a1c7a7"
+title   = "Albert Park Circuit Melbourne 2018 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/98baf7817404430f9caaa5cee7a1c7a7"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"                # public-road asphalt, resurfaced 2021/22
+kerb            = ["#d0202a", "#ffffff"]   # red/white kerbs
+kerb_alt        = []
+runoff_paint    = ["#1f5fb4", "#3f8f3a"]   # FIA spec since 2025: white edge line + blue outline; green verge paint (historic, partly retained)
+gravel          = "#cdb98e"                # light sandy gravel traps
+grass           = "#6a8a3c"                # parkland grass, late-summer (March) slightly dry
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#006039", "#ffffff", "#e10600", "#111111"]  # F1 trackside branding (Rolex green, white, F1 red, black)
+wall_concrete   = "#e6e4df"                # temporary concrete blocks, white/light with sponsor wraps
+fence           = "#9aa0a6"
+grandstand_seat = "#3c4f6e"                # temporary scaffold stands, dark blue-grey seating
+grandstand_roof = "#f2f2f2"                # white fabric/sheet covers on covered sections
+pit_building    = "#e9e7e2"                # 1995 pit building, light grey/white (demolished Apr 2026, after the race)
+pit_roof        = "#d0cdc6"                # OSM roof:colour on Pit Building 1-6
+start_line      = "#ffffff"
+water           = "#5a7a7c"                # Albert Park Lake, grey-green shallow lake
+
+[notes]
+text = """
+Street circuit around Albert Park Lake (OSM relation 346429, approx. -37.8531..-37.8387, 144.9632..144.9782); the lake fills most of the infield and is the dominant feature.
+Pit building / paddock: 6 linked 'Pit Building' blocks along Aughtie Drive, approx. -37.8497,144.9691 to -37.8510,144.9708 (the 1995 building used for the 2026 race; demolished from April 2026 for a new building due 2028).
+Main straight (Aughtie Drive) with Fangio/Piastri (new 2026) and Senna grandstands opposite the pits, approx. -37.8500,144.9685.
+Turn 1/2 Brabham & Jones grandstands approx. -37.8478,144.9665.
+Lakeside Stadium (athletics, stands) inside the north-west of the circuit approx. -37.8401,144.9652.
+Melbourne Sports and Aquatic Centre (MSAC) just west of T3, approx. -37.8428,144.9618.
+The Boatshed / Albert Sailing Club on the lake north shore approx. -37.8405,144.9671.
+Lakeside Drive back straight (T9-T10 fast sweep, chicane removed 2022) along the east shore; Melbourne CBD skyline / St Kilda Road towers visible to the north-east (~-37.835,144.975 and beyond).
+Beaurepaire Pavilion & sports ovals in the infield south-west, approx. -37.8478,144.9683.
+Pit lane runs parallel to the main straight (OSM way 28119448, ~710 m).
+Flat terrain, no elevation change to speak of; no bridges or tunnels on the lap.
+"""

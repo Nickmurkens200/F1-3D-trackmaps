@@ -1,0 +1,51 @@
+slug        = "spain-barcelona-catalunya"
+name        = "Circuit de Barcelona-Catalunya"
+grand_prix  = "Barcelona Grand Prix"
+round       = 8
+country     = "Spain"
+city        = "Montmeló"
+layout_year = 2023                     # current GP layout: final sector without the T14/T15 chicane (unchanged since 2023)
+length_km   = 4.657                    # official lap length (OSM ways sum to ~4.666 km)
+turns       = 14
+center      = [41.5695, 2.2579]        # lat, lon of circuit centre
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [41.5619, 2.2491, 41.5770, 2.2667]
+# OSM way ids of the current GP layout (members of OSM relation 284540
+# "Circuit de Catalunya GP – Grand Prix Circuit Without Chicane"; pit lane and
+# the chicane ways 1560896062/63/67/68 are excluded). Chain into one closed loop.
+raceway_way_ids = [831804327, 1560896065, 1560896066, 1560896061, 893732520, 831804325, 990483278]
+start_finish = [41.5709860, 2.2620254] # finish/timing line (OSM node 14202158171); grid start line is node 385973430 at 41.5700194, 2.2612105
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "60075d2b2d124fb18da7bfaa3b02fab1"
+title   = "Barcelona-Catalunya Grand Prix 2023 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/60075d2b2d124fb18da7bfaa3b02fab1"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d42a2a", "#ffffff"]   # classic red/white FIA kerbs (repainted 2023)
+kerb_alt        = ["#f2c500", "#2f2f2f"]   # yellow sausage kerbs behind apexes/exits
+runoff_paint    = ["#2f8a3e", "#1f5fb4"]   # green painted strip outside kerbs, blue painted asphalt run-off zones
+gravel          = "#c4a77a"                # ochre/beige Catalan gravel traps
+grass           = "#7c8a43"                # Mediterranean, partly dry grass in late spring
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#d42a2a", "#ffffff", "#1f5fb4", "#f2c500"]  # tecpro blocks + sponsor boards (Pirelli yellow, Aramco/DHL etc.)
+wall_concrete   = "#dcd8cf"
+fence           = "#9aa0a6"
+grandstand_seat = "#2b5fa8"                # predominantly blue plastic seats (uncertain, mixed per stand)
+grandstand_roof = "#f0f0f0"                # white membrane canopy on Main Grandstand
+pit_building    = "#e9e9e6"                # white/light grey pit & control tower complex with glazing
+pit_roof        = "#bfc3c7"
+start_line      = "#ffffff"
+water           = "#3f6f8f"
+
+[notes]
+text = """Clockwise, 14 turns, 2023+ layout: after T13 (Campsa) the cars go straight through the fast right-hander T14 (former New Holland) onto the ~1 km main straight; the old slow chicane (OSM ways 1560896062/63/67/68) is NOT used but still exists as tarmac and can be drawn as disused.
+Landmarks (approx.): Main Grandstand (Graderia principal, white canopy roof) 41.5702, 2.2618, opposite the pit building (Boxes) 41.5699, 2.2604 with paddock behind it 41.5704, 2.2594; control tower / podium near the finish line 41.5710, 2.2618; medical centre 41.5720, 2.2614; VIP Rooftop 41.5722, 2.2607.
+T1 Elf hairpin-ish right at the end of the main straight ~41.5740, 2.2632 (gravel run-off widened 2023); T3 Renault long right ~41.5745, 2.2600; T4 Repsol / T5 Seat in the north-west; T9 Campsa fast uphill right ~41.5715, 2.2525; T10 La Caixa hairpin ~41.5660, 2.2560 at the south end with Tribuna K (41.5663, 2.2585) and Tribuna J (41.5674, 2.2594) and Panorama Village bar 41.5674, 2.2585.
+Tribuna N (bleachers) 41.5703, 2.2555. Large spectator grass banks ('Pelouse') inside/around the infield around 41.568-41.572, 2.256-2.258.
+The Barcelona-Puigcerdà (R3) railway runs just east of the circuit (~41.565-41.572, 2.259-2.264) – a thin rail line under the circuit edge; the MotoGP layout and the Nissan/School loop are separate OSM ways and not part of the F1 layout. Hilly terrain: ~30 m elevation change, main straight slightly downhill to T1."""

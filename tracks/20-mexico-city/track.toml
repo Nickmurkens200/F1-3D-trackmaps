@@ -1,0 +1,50 @@
+slug        = "mexico-city"
+name        = "Autódromo Hermanos Rodríguez"
+grand_prix  = "Mexico City Grand Prix"
+round       = 20
+country     = "Mexico"
+city        = "Mexico City"
+layout_year = 2026                     # 2015 Tilke layout (Foro Sol stadium section, Peraltada bypassed)
+length_km   = 4.304
+turns       = 17
+center      = [19.4017, -99.0900]
+# Area to model: whole circuit + ~250 m margin incl. pits/paddock, Foro Sol, Palacio de los Deportes
+bbox        = [19.3945, -99.1010, 19.4090, -99.0805]
+# OSM way ids of the current GP layout (members of OSM circuit relation 16251935 "Mexican Grand Prix"), in driving order from the start of the main straight
+raceway_way_ids = [772755821, 1313598528, 772754605, 772754608, 1128592398, 1128592396, 772755824, 823823141, 823823140]
+start_finish = [19.4061, -99.0937]     # OSM relation 16251935 role=start node 13826403209
+direction   = "clockwise"
+
+[sketchfab]                            # no downloadable CC model of this circuit found (searched 2026-12-01)
+uid     = ""
+title   = ""
+author  = ""
+license = ""
+url     = ""
+
+# Real-life colours (hex). From broadcast/onboard photos and OSM building tags; see source.md caveats.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d32027", "#ffffff"]
+kerb_alt        = []
+runoff_paint    = ["#2f7d4a", "#1f5fb4"]
+gravel          = "#c2a77c"
+grass           = "#6f8f3c"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#d32027", "#ffffff", "#006847", "#111111"]
+wall_concrete   = "#d8d4cc"
+fence           = "#9aa0a6"
+grandstand_seat = "#5a5e66"
+grandstand_roof = "#f2f2f2"
+pit_building    = "#fff5ee"
+pit_roof        = "#cd5c5c"
+start_line      = "#ffffff"
+water           = "#4a6f7a"
+
+[notes]
+text = """Clockwise, 2,240 m above sea level. Long main straight (~1.2 km) along the north side from the Foro Sol exit to the Turn 1-2-3 complex at the east end (~19.4040, -99.0835).
+Esses T7-T11 on the south side; Turn 12 leads right into the Foro Sol stadium section (Estadio GNP Seguros, former baseball ground, centroid ~19.4050, -99.0958) with huge temporary grandstands - the podium is held on the stadium infield.
+The F1 layout bypasses the first half of the old banked Peraltada; only its exit (~19.4040, -99.0955) is used before rejoining the main straight. Other parts of the Formula E / old oval layout (ways tagged 'Part of Formula E circuit') are NOT used except way 772755824 through the stadium.
+Pit building/paddock (white 3-storey, red roof per OSM) on the north side of the main straight (~19.4057, -99.0938); pit lane = OSM ways 638504647, 772763791.
+Landmarks: Palacio de los Deportes copper-clad dome (Félix Candela, 1968) just west (~19.4053, -99.0996); Estadio Alfredo Harp Helú baseball stadium with white canvas roof in the infield near Turn 4 (~19.4036, -99.0852); Estadio Jesús Martínez 'Palillo' athletics stadium north of the straight (~19.4076, -99.0948); former artificial lake (Lago Artificial de la Ciudad Deportiva, ~19.4043, -99.0895) in the infield, mapped in OSM as no longer water.
+Whole venue sits inside Ciudad Deportiva Magdalena Mixhuca park."""

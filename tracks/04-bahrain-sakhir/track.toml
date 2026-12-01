@@ -1,0 +1,58 @@
+slug        = "bahrain-sakhir"
+name        = "Bahrain International Circuit"
+grand_prix  = "Bahrain Grand Prix"
+round       = 4
+country     = "Bahrain"
+city        = "Sakhir"
+layout_year = 2026                     # GP layout unchanged since 2005 (5.412 km)
+length_km   = 5.412
+turns       = 15
+center      = [26.0317, 50.5143]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [26.0235, 50.5075, 26.0398, 50.5210]
+# OSM way ids of the current GP layout (highway=raceway): GP loop (3 ways, closed, ~5.43 km) + pit lane
+raceway_way_ids = [4818385, 881756729, 881756728, 187123422]
+start_finish = [26.0324, 50.5105]
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "e93b0a1892c44efebbe0a92bf1ff479d"
+title   = "Bahrain International Circuit"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/e93b0a1892c44efebbe0a92bf1ff479d"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#45464a"                # light-grey, sun-bleached granite-aggregate asphalt
+kerb            = ["#d42a2a", "#ffffff"]   # classic red/white flat kerbs
+kerb_alt        = ["#f2c500", "#111111"]   # yellow sausage / negative kerbs at track-limit corners
+runoff_paint    = ["#2f8a45", "#4a4c50"]   # green painted bands behind kerbs, then plain tarmac run-off
+gravel          = "#d8bf8f"                # pale Sakhir desert sand / gravel tone
+grass           = "#5f8a3a"                # small irrigated lawns around paddock / grandstands
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#1a1a1a", "#c8102e", "#ffffff", "#b38f4d"]  # conveyor-belt tyre walls, sponsor boards (red/white, Gulf Air gold)
+wall_concrete   = "#dcd2bf"                # beige-tinted concrete walls
+fence           = "#9aa0a6"
+grandstand_seat = "#b22a2a"                # uncertain, see source.md
+grandstand_roof = "#f2efe8"                # white PTFE membrane "Bedouin tent" roofs
+pit_building    = "#d9c7a3"                # sand-coloured stone cladding
+pit_roof        = "#f2efe8"                # white tensile membrane canopy
+start_line      = "#ffffff"
+water           = "#3f6f8f"                # no water on site; default
+
+[notes]
+text = """
+Desert circuit, flat with gentle elevation change around T9-T11. Mostly sand/desert inside and outside; run-off is almost all tarmac (~140,000 m2).
+Landmarks (approx lat/lon):
+- Sakhir Tower (8-10 storey VIP tower, sand-coloured, white tent canopy on top, 360 deg balcony): 26.0355, 50.5115 (OSM way 187123438).
+- Main Grandstand (west side of start/finish straight, white PTFE tent roofs, ~10,000 seats, luxury suites at top): 26.0324, 50.5102 (OSM way 187123419).
+- Pit building and team garages (east of pit lane): 26.0310-26.0335, 50.5113-50.5114 (OSM ways 187123411..418).
+- Batelco Grandstand: 26.0328, 50.5119. Turn 1 Grandstand: 26.0359, 50.5103.
+- University Grandstands 1-3 (behind T1-T3, north): 26.0372, 50.5121 / 50.5128 / 50.5138.
+- Gulf Air artwork / gate sculpture: 26.0372, 50.5108.
+- Drag strip runs parallel, just east of the main straight (~50.5120) - do not merge with GP track.
+- Outer / Endurance / Inner circuit spurs branch off around T4-T5 and T10 (26.030-26.034, 50.515-50.518): model as tarmac only, not part of GP loop.
+- Bahrain International Karting Circuit to the south-west: 26.0279, 50.5067 (outside the GP area, optional).
+- Night race: tall floodlight masts all round the lap.
+"""

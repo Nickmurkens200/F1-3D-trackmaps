@@ -1,0 +1,77 @@
+slug        = "spain-madrid-madring"
+name        = "Madring (Circuito de Madring)"
+grand_prix  = "Spanish Grand Prix"
+round       = 15
+country     = "Spain"
+city        = "Madrid"
+layout_year = 2026
+length_km   = 5.414                    # Wikipedia/F1 figure (organisers also quote 5.416 / "5.4 km")
+turns       = 22
+center      = [40.4724, -3.6187]       # lat, lon of circuit centre
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [40.4620, -3.6283, 40.4829, -3.6091]
+# OSM route=raceway relation 18813472 "MadRing", members in relation order (excluding pit lane).
+# Only 9 of these are tagged highway=raceway; the rest are still tagged as the public
+# street / service road / tunnel they run on (hybrid street circuit). See notes.
+raceway_way_ids = [1366550168, 23289136, 1378267450, 335668169, 1378267451, 1378267452, 34049751, 1366550166, 87096580, 1366550177, 827423914, 1366550176, 1552313288, 1366550173, 140749280, 517956353, 517956351, 140749278, 517956352, 518393514, 1366550171, 1366550169]
+start_finish = [40.4651, -3.6165]      # approximate: on the IFEMA-south main straight, abreast the pit building
+direction   = "clockwise"
+
+[sketchfab]                            # no Madring model found on Sketchfab (searched 2026-12-01)
+uid     = ""
+title   = ""
+author  = ""
+license = ""
+url     = ""
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d0202a", "#ffffff"]   # red / white kerbs
+kerb_alt        = ["#f1bf00", "#d0202a"]   # yellow / red (Spanish-flag) kerb elements
+runoff_paint    = []                       # mostly plain asphalt run-off (street sections)
+gravel          = "#c9ae80"
+grass           = "#8a8f4a"                # dry, late-summer Madrid grass (Valdebebas)
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#d0202a", "#f1bf00", "#ffffff", "#111111"]
+wall_concrete   = "#d9d6cf"
+fence           = "#9aa0a6"
+grandstand_seat = "#2b2f36"                # temporary grandstands, dark grey/black seats
+grandstand_roof = "#e8e8e8"
+pit_building    = "#f2f2f0"                # new 3-storey (18.5 m) pit building, white/glass
+pit_roof        = "#d9d9d9"
+start_line      = "#ffffff"
+water           = "#3f6f8f"                # Parque Juan Carlos I lakes
+
+[notes]
+text = """
+Hybrid street/permanent circuit around the IFEMA exhibition centre (south) and new land in
+Valdebebas (north), split by the M-11 / M-40 motorway junction; the track passes under the
+elevated motorways in two tunnel sections (OSM ways 34049751 and 827423914). Designer Jarno
+Zaffelli / Studio Dromo. Opened 11 Sep 2026; first race 13 Sep 2026, 57 laps.
+Direction clockwise. Main straight (start/finish, 589 m to T1) runs east->west along the south
+side of the IFEMA halls; the final two right-handers run alongside IFEMA Halls 14 and 12 (east
+side) before the straight. Pit lane: OSM way 1552567031 (pit lane 562 m between speed-limit lines).
+LA MONUMENTAL (Turn 12): 550 m semicircular banked corner, 24 % banking (~13.5 degrees, the
+regulatory cap), up to ~10 m high; in the Valdebebas section, approx 40.4800, -3.6237 (the
+northern hairpin-like loop of way 1366550177). Also 'Las Enlazadas de Valdebebas' fast linked
+corners (north section) and the technical 'Bunker' section.
+Geometry: OSM relation 18813472 sums to ~5.45 km of track without the pit lane, close to the
+official 5.414 km. Several member ways are still tagged construction=raceway and some are tagged
+as ordinary roads (Calle de Ribera del Sena, Calle de Francisco Umbral, IFEMA service roads,
+a roundabout segment); filter by relation membership, not by highway=raceway.
+Simplified lap polyline from OSM (lat, lon, relation order): [40.46801,-3.62394] [40.46902,-3.62445]
+[40.47009,-3.62461] [40.47131,-3.62418] [40.47278,-3.62417] [40.47389,-3.62498] [40.47487,-3.62517]
+[40.47595,-3.62524] [40.47736,-3.62530] [40.47811,-3.62435] [40.47942,-3.62474] [40.48048,-3.62435]
+[40.48046,-3.62283] [40.47947,-3.62221] [40.47833,-3.62287] [40.47699,-3.62419] [40.47602,-3.62410]
+[40.47528,-3.62296] [40.47410,-3.62283] [40.47314,-3.62212] [40.47294,-3.62033] [40.47299,-3.61910]
+[40.47194,-3.61827] [40.47141,-3.61700] [40.47132,-3.61556] [40.47076,-3.61509] [40.46828,-3.61453]
+[40.46851,-3.61377] [40.46555,-3.61392] [40.46526,-3.61607] [40.46499,-3.61814] [40.46443,-3.61927]
+[40.46444,-3.62069] [40.46476,-3.62071] -> back to start.
+Landmarks (approx lat, lon): IFEMA Recinto Ferial 40.4685,-3.6213; Pabellon 12 40.4665,-3.6132;
+Pabellon 14 40.4676,-3.6135; Pabellones 1-10 between 40.4657 and 40.4701, -3.6155..-3.6192;
+Feria de Madrid metro (L8) entrances 40.4641,-3.6163; Ampliacion IFEMA / Valdebebas land 40.4767,-3.6225;
+Parque Juan Carlos I (lakes, south-east) 40.4624,-3.6067 with lake 40.4688,-3.6078;
+Bosque Metropolitano Ribera del Sena (west) 40.4715,-3.6265; M-11/M-40 motorway junction ~40.4725,-3.6215;
+Valdebebas park (Parque Forestal Felipe VI) lies north-west of the circuit, outside bbox.
+"""

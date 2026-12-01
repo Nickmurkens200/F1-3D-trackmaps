@@ -1,0 +1,54 @@
+slug        = "china-shanghai"
+name        = "Shanghai International Circuit"
+grand_prix  = "Chinese Grand Prix"
+round       = 2
+country     = "China"
+city        = "Shanghai (Jiading District, Anting)"
+layout_year = 2026                     # layout unchanged since 2004 (resurfaced 2024/25)
+length_km   = 5.451
+turns       = 16
+center      = [31.3407, 121.2214]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [31.3330, 121.2115, 31.3485, 121.2310]
+# OSM way ids of the current GP layout (highway=raceway).
+# 156328670 = full 5.45 km GP loop (closed way, member of circuit relation 2094941)
+# 107371147 + 107371138 = pit lane (role pit_lane in relation 2094941)
+raceway_way_ids = [156328670, 107371147, 107371138]
+start_finish = [31.33732, 121.22061]   # OSM node 1686043686 (role "start" in relation 2094941)
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "4d3365f4de6442a5ae56e8807c518c4f"
+title   = "Shanghai International Circuit 2018 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/4d3365f4de6442a5ae56e8807c518c4f"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"            # fresh 2024/25 resurface, dark grey
+kerb            = ["#d0202a", "#ffffff"]
+kerb_alt        = ["#ffd200", "#3a3c40"]  # yellow/black sausage kerbs (T3, T11, T16 apexes)
+runoff_paint    = []                   # run-off is mostly plain asphalt + grasscrete
+gravel          = "#b9a98a"
+grass           = "#5a8a3a"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#d0202a", "#ffffff", "#0a3d2a", "#111111"]  # tecpro red/white, Rolex green, black boards
+wall_concrete   = "#d6d3cc"
+fence           = "#9aa0a6"
+grandstand_seat = "#2a5aa0"
+grandstand_roof = "#eeeeee"            # white "wing" canopies over main grandstand
+pit_building    = "#e4e6ea"
+pit_roof        = "#b1b7cb"            # OSM roof:colour of paddock/team pavilions
+start_line      = "#ffffff"
+water           = "#4e7a7c"            # paddock lake + surrounding ponds (greenish canal water)
+
+[notes]
+text = """Layout is shaped like the Chinese character 上 ("shang"). Landmarks:
+- Main grandstand (Section A, ~35 m high, 31.3374, 121.2207) on the south side of the pit straight, with two huge white wing-shaped viewing/hospitality bridges spanning the start/finish straight and pit lane at either end (approx 31.3378, 121.2180 and 31.3382, 121.2235). Red cylindrical stair towers on the grandstand side, glass office towers on the paddock side.
+- Pit building and paddock north of the straight; team buildings are 1-storey glass pavilions on stilts in a lake (Yu Garden inspired), around 31.3385, 121.2205 (lake ~31.3382, 121.2193).
+- Turn 1-2 'snail' (tightening clockwise spiral) at the west end, ~31.3375, 121.2168; grandstands B1/B2/B3 around it (31.3363, 121.2173 / 31.3360, 121.2158 / 31.3370, 121.2151).
+- Turn 6 hairpin ~31.3421, 121.2152; Turns 11-13 NE complex ~31.3450, 121.2195 (grandstands H/K nearby).
+- 1.2 km back straight from T13 (31.3454, 121.2204) to T14 hairpin (31.3359, 121.2279); big T14 grandstand area.
+- Chain of ponds/canals along the east side of the back straight (31.3395-31.3424, 121.2240-121.2262) and south of the circuit (31.334-31.336, 121.217-121.229).
+- Shanghai Ring Expressway G1503 on bridges along the north edge (~31.347) and Shenhai Expressway G15 to the east (~121.230). Metro Line 11 'Shanghai Circuit' station on the north side (~31.347, 121.219)."""

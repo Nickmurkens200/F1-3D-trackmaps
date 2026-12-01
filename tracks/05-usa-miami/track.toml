@@ -1,0 +1,62 @@
+slug        = "usa-miami"
+name        = "Miami International Autodrome"
+grand_prix  = "Miami Grand Prix"
+round       = 5
+country     = "United States"
+city        = "Miami Gardens"
+layout_year = 2026
+length_km   = 5.412
+turns       = 19
+center      = [25.9579, -80.2372]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [25.9530, -80.2475, 25.9630, -80.2272]
+# OSM way ids of the current GP layout (highway=raceway), in driving order from start/finish.
+# Sum of lengths = 5.41 km, closed loop. Do NOT use the parallel short-cut ways
+# 1485454063, 1233165737, 1485453201 (alternative short loop) nor the untagged
+# "description=Track" ways of relation 20204221.
+raceway_way_ids = [1485453197, 1017340351, 1485453204, 1472684485, 1485453202, 1485453200, 1472686141]
+start_finish = [25.95997, -80.23900]
+direction   = "anticlockwise"
+
+[sketchfab]                            # no downloadable CC Miami layout model found
+uid     = ""
+title   = ""
+author  = ""
+license = ""
+url     = ""
+
+# Real-life colours (hex). Approximated from race-weekend photos / broadcasts; see source.md.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d0202a", "#ffffff"]
+kerb_alt        = []
+runoff_paint    = ["#2aa8c9", "#e8457a"]   # Miami aqua/teal run-off paint, pink accents
+gravel          = "#cdb98f"
+grass           = "#5d8a3a"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#0b2c4a", "#2aa8c9", "#ffffff", "#e8457a"]  # navy Crypto.com/sponsor boards, aqua, white, pink
+wall_concrete   = "#e6e4de"
+fence           = "#9aa0a6"
+grandstand_seat = "#00848f"   # Hard Rock Stadium aqua seating (Miami Dolphins aqua)
+grandstand_roof = "#f2f2f2"   # white stadium canopy / temporary stand covers
+pit_building    = "#f4f4f2"
+pit_roof        = "#d9d9d9"
+start_line      = "#ffffff"
+water           = "#3fa9d4"   # painted "water" of the fake marina (vinyl/painted surface, not real water)
+
+[notes]
+text = """
+Temporary/semi-permanent street-style circuit in the Hard Rock Stadium car parks, Miami Gardens. Runs anticlockwise.
+OSM: closed loop of 7 highway=raceway ways (listed in raceway_way_ids, lap 5.41 km). Pit lane = way 1017340352 (highway=raceway, name=Pit Lane, ~740 m) from (25.95982,-80.24152) to (25.95724,-80.23591), north of the stadium alongside the start/finish straight.
+Landmarks (approx lat/lon):
+- Hard Rock Stadium (OSM way 171419981), centre 25.9576,-80.2387: oval bowl, aqua/orange seats, large white canopy roof on 4 masts; F1 paddock/team hospitality inside the stadium surrounds.
+- Paddock/Garage building (OSM way 1017340353) ~25.9594,-80.2385, temporary pit garages along pit lane.
+- Start/finish straight + main grandstand ~25.9600,-80.2390.
+- Florida Turnpike (SR 91) motorway ramps on bridges over the track, eastern end ~25.9595-25.9601,-80.2293 to -80.2304 (track dips under the overpasses around Turns 13-16, crest at T14-15). Model as concrete overpass decks on pillars.
+- Fake "MIA Marina" with yachts on a painted/vinyl blue 'water' surface, in the stadium lots near Turns 6-8 / east side of stadium, approx 25.9580,-80.2335 (uncertain; footbridge OSM way 1053301606 at 25.9580,-80.2337). 2026: revamped marina area with superyacht-themed hospitality and elevated GA stand overlooking Turn 7.
+- Hard Rock Beach Club / tennis complex (Miami Open courts) south-west: Grandstand Stadium court 25.9554,-80.2403, Butch Buchholz court 25.9568,-80.2412.
+- Baptist Health Training Complex (Dolphins training) 25.9596,-80.2450 at west end near Turn 11/12 hairpin region.
+- Long southern straight running east (south of stadium, toward NW 199th St side) ~25.9553,-80.240 to -80.233, ending in the hairpin at the far east end near the Turnpike ramps (~25.9590,-80.2298). Turn numbering vs. OSM geometry not verified point-by-point.
+- Water retention pond north of circuit 25.9627,-80.2353.
+Walls: entire lap lined with concrete barriers + debris fencing (Geobrugg); low kerbs; T17 chicane area bollards at pit entry.
+"""

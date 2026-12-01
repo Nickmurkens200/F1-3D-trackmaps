@@ -1,0 +1,62 @@
+slug        = "canada-montreal"
+name        = "Circuit Gilles Villeneuve"
+grand_prix  = "Canadian Grand Prix"
+round       = 6
+country     = "Canada"
+city        = "Montréal (Île Notre-Dame, Parc Jean-Drapeau)"
+layout_year = 2026                     # layout essentially unchanged since 2002
+length_km   = 4.361
+turns       = 14
+center      = [45.5057, -73.5260]      # middle of the GP loop
+# Whole circuit + Bassin olympique (rowing basin) + Biosphère + ~250 m margin (south, west, north, east)
+bbox        = [45.4945, -73.5345, 45.5197, -73.5167]
+# OSM: 136717490 = closed GP loop (4.367 km in OSM), 413000959 = pit lane
+raceway_way_ids = [136717490, 413000959]
+start_finish = [45.50008, -73.52271]   # OSM node 5775641515 "Salut Gilles" painted on the start line
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "5875d33d5ddb44f4a6c1188ed6776fa8"
+title   = "Circuit Gilles Villeneuve Montreal 2019 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/5875d33d5ddb44f4a6c1188ed6776fa8"
+
+# Real-life colours (hex). Researched from current photos / official sources (see source.md).
+[colors]
+asphalt         = "#45474b"            # older, slightly lighter/grey public-road asphalt
+kerb            = ["#d21f2b", "#ffffff"]   # standard red/white kerbs
+kerb_alt        = ["#ffd400", "#1f9a3e"]   # T1/T2 chicane kerbs painted Senna yellow/green (tribute since 2024)
+runoff_paint    = []                       # little painted run-off; mostly plain asphalt + grass
+gravel          = "#c4b08a"
+grass           = "#5a8a3a"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#ffffff", "#d21f2b", "#1d4f9c", "#111111"]  # tecpro / sponsor boards (white, red, Québec blue, black)
+wall_concrete   = "#e6e4de"            # white-painted concrete walls; Wall of Champions carries a blue/white "Bonjour Québec" board
+fence           = "#9aa0a6"
+grandstand_seat = "#3d5f8f"            # temporary scaffolding grandstands, blue/grey seats
+grandstand_roof = "#e8e8e8"
+pit_building    = "#d8c3a0"            # 2019 FABG paddock: light timber + glass façade
+pit_roof        = "#f2f2f2"            # white reflective roof membrane
+start_line      = "#ffffff"
+water           = "#3c6a80"            # St. Lawrence / Bassin olympique
+
+[notes]
+text = """
+Street-style circuit on artificial Île Notre-Dame (Expo 67 site) in the St. Lawrence River; long, narrow, run clockwise.
+Concrete walls close to the track almost everywhere, little run-off.
+Landmarks (approx lat/lon):
+- Pit/paddock building 'Espace Paddock' (2019, FABG architects; 3 storeys, timber + glass, white roof, race control in it): 45.5008, -73.5225 (OSM way 42229671), along the start/finish straight on its east side.
+- Start line with painted 'Salut Gilles' tribute: 45.50008, -73.52271.
+- Turn 1/2 'Virage Senna' chicane at the south end: ~45.4975, -73.5225 (kerbs yellow/green).
+- L'Épingle hairpin (T10) at the north end: ~45.5140, -73.5265, grandstands 15/21/24 around it.
+- Wall of Champions at the exit of the final chicane (T13/T14), outside of track: 45.5034, -73.5238 (OSM way 166808419); 'Bonjour Québec' board on it.
+- Casino de Montréal (former French/Québec Expo 67 pavilions, distinctive stacked white/gold aluminium building): 45.5055, -73.5258, between track back section and basin.
+- Bassin olympique (1976 Olympic rowing basin, ~2.2 km long) runs parallel along the east/straight side: 45.4979-45.5172, -73.5271 to -73.5199. Rowing start tower 'Tour de départ' 45.4979, -73.5205.
+- Tour Pirelli (observation/timing tower near hairpin side of basin): 45.5113, -73.5255.
+- Biosphère (Expo 67 US pavilion, Buckminster Fuller geodesic steel-lattice sphere, 76 m diameter, silver-grey) on Île Sainte-Hélène, just NW across the Chenal Le Moyne: ~45.5141, -73.5316.
+- Pavillon du Canada (Expo 67): 45.5037, -73.5293; Phare de l'Île Notre-Dame lighthouse: 45.5079, -73.5265.
+- Plage Jean-Doré beach/lake on the inside near T1-T2: 45.4996, -73.5245.
+- Pont de la Concorde bridge to the mainland at the NW; Montréal skyline across the river to the west/northwest; Pont Jacques-Cartier to the north (outside bbox).
+- Grandstands are temporary steel scaffolds placed along the main straight, T1/T2, hairpin and final chicane during the GP; OSM grandstand footprints are sparse.
+"""

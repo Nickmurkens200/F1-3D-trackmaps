@@ -1,0 +1,65 @@
+slug        = "zandvoort"
+name        = "Circuit Zandvoort"
+grand_prix  = "Dutch Grand Prix"
+round       = 13
+country     = "Netherlands"
+city        = "Zandvoort"
+layout_year = 2026                     # 2020 rebuild layout (banked T3/T14), unchanged since the 2021 return
+length_km   = 4.259
+turns       = 14
+center      = [52.3881, 4.5459]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east); includes pits/paddock west of the main straight
+bbox        = [52.3820, 4.5350, 52.3942, 4.5568]
+# OSM way ids of the current GP layout (highway=raceway), in driving order starting on the main straight.
+# Chained loop is closed and measures 4258 m (official 4.259 km).
+raceway_way_ids = [
+  1311522211, 1311522212, 1313671989, 1311522213, 1313671990, 1311522214,
+  1311522215, 1311522216, 1311522217, 1311522218, 1311566938, 1311566937,
+  1313671991, 1311566939, 1313671992, 1311566940, 1311710253, 24626850,
+  1311765615, 1311802779, 1311822339, 1311822340, 1311822341, 1311879069,
+]
+start_finish = [52.3890, 4.5409]       # OSM node raceway=finish (12148116710); raceway=start node 12148116709 at 52.38945, 4.54118
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "cba9c3284344481a97e0fe881f78eb7c"
+title   = "Circuit Zandvoort 2023 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/cba9c3284344481a97e0fe881f78eb7c"
+
+# Real-life colours (hex). Researched from current photos / official sources (see source.md).
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d42027", "#ffffff"]   # classic red/white kerbs
+kerb_alt        = []
+runoff_paint    = []                       # almost no painted asphalt run-off: gravel right behind the kerbs
+gravel          = "#d6c39a"                # light dune-sand gravel traps
+grass           = "#8a9a5b"                # grey-green marram grass (helmgras) on the dunes
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#ff6a13", "#ffffff", "#0b7a3e", "#1b2a52"]  # orange / white / Heineken green / navy sponsor boards
+wall_concrete   = "#d9d6cf"
+fence           = "#9aa0a6"
+grandstand_seat = "#ff6a13"                # Dutch orange (seat covers + orange-clad crowd)
+grandstand_roof = "#eeeeee"
+pit_building    = "#e9e9e6"                # white/light-grey pit & paddock building with dark glazing
+pit_roof        = "#cfd2d4"
+start_line      = "#ffffff"
+water           = "#4a6b7c"                # North Sea, ~1 km west
+
+[notes]
+text = """
+Seaside dune circuit, clockwise, 14 turns, strong elevation changes (dune crests e.g. Hunserug, Scheivlak).
+Banking: Turn 3 Hugenholtzbocht ~19 deg (18.7 deg reported, varies ~4.5-19 deg through the corner) at ~[52.3887, 4.5416];
+Turn 14 Arie Luyendykbocht ~18 deg (17.7 deg reported) at ~[52.3844, 4.5407], feeding the main straight. OSM tags both as 'Helling 32% / 18 graden'.
+Landmarks (approx lat, lon):
+- Main straight / start-finish ~[52.3890, 4.5409]; pit lane (OSM way 38144527 'Pitstraat') and pit/paddock building on its west side ~[52.3880, 4.5393].
+- Hoofdtribune (main grandstand, 2002) ~[52.3888, 4.5400].
+- Turn 1 Tarzanbocht (hairpin, big grandstands, best overtaking spot) ~[52.3916, 4.5426].
+- Turn 2 Gerlachbocht ~[52.3893, 4.5429]; Hunserug ~[52.3882, 4.5422]; Slotemakerbocht ~[52.3883, 4.5461].
+- Turn 7 Scheivlak (fast downhill right over dune crest) ~[52.3889, 4.5515]; Mastersbocht ~[52.3859, 4.5513].
+- Hans Ernst chicane (T11-12) ~[52.3871, 4.5434].
+- Many temporary orange grandstands around the loop during the GP (Tarzan, Hugenholtz, Arena/Scheivlak, Luyendyk).
+- North Sea beach and dune ridge west of the paddock (~4.530 lon); Zandvoort town to the south; Kennemerduinen dunes to the north/east.
+Old club-circuit way ids 23285808, 23285868, 24627114 (and the pit lane) are NOT part of the GP loop.
+"""

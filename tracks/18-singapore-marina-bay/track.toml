@@ -1,0 +1,83 @@
+slug        = "singapore-marina-bay"
+name        = "Marina Bay Street Circuit"
+grand_prix  = "Singapore Grand Prix"
+round       = 18
+country     = "Singapore"
+city        = "Singapore"
+layout_year = 2023                     # 2023+ layout (old Turns 16-19 under the Float grandstand removed); unchanged for 2026
+length_km   = 4.940
+turns       = 19
+center      = [1.2907, 103.8580]       # lat, lon of circuit centre
+# Area to model: whole circuit + ~250 m margin, extended south to include Marina Bay and Marina Bay Sands
+bbox        = [1.2815, 103.8490, 1.2975, 103.8675]
+# OSM way ids of the current GP layout, in lap order starting on the pit straight.
+# Street circuit: mostly public roads (highway=primary/trunk/...) plus highway=raceway sections at the pits.
+# relation = 421263   (type=circuit "Marina Bay Street Circuit"; closed loop, ~4.97 km in OSM)
+# pit lane = 100484287 (highway=raceway, raceway=pitlane, ~0.83 km; role "pitlane" in the relation)
+raceway_way_ids = [
+  686335807, 465064165, 686323967, 686335799, 686323968, 686335800, 21805129, 654223306,
+  672222982, 174262763, 383365018, 528537303, 383365019, 584419619, 176298699, 479540202,
+  633871920, 1415079998, 1415079999, 633871919, 479745479, 479745478, 649944021, 479540200,
+  635373148, 545362403, 545362402, 723073393, 173791997, 75067163, 635375722, 649336906,
+  763525862, 1498693105, 21701074, 763525863, 763525864, 51511352, 459186771, 831044956,
+  16688065, 51511339, 1303467716, 156457347, 650084964, 634770511, 750071183, 1392512181,
+  479565615, 173779754, 845894319, 647084783, 649520780, 480250096, 155907160, 21584500,
+  747875236, 747875237, 475217889, 759511978, 448084962, 684544691, 1015882723, 1015882722,
+  1121759130, 475215022, 480247943, 29377119, 1121759129, 1121759131, 1206760203, 528539591,
+  35037538, 767388313, 750071184, 581766308, 479605911, 479565613, 764062390, 479565612,
+  634832601, 633311062, 764062389, 303314681, 767388315, 763531722, 633343709, 633340452,
+  479565608, 842953325, 633340456, 635394837, 180551367, 581942152, 173791995, 152783801,
+  479284866, 303311924, 686335806,
+]
+start_finish = [1.29169, 103.86421]    # OSM node 4281759834 "Start Line" (finish line node 13826310653 at 1.29046, 103.86435)
+direction   = "anticlockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "e665d831c57546609d4c15287a6107b7"
+title   = "Marina Bay Street Circuit"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/e665d831c57546609d4c15287a6107b7"
+
+# Real-life colours (hex), daylight values. See source.md for references / caveats.
+[colors]
+asphalt         = "#3a3b3f"                # smooth, dark city-street asphalt (pit straight slightly lighter)
+kerb            = ["#d1202a", "#ffffff"]   # red/white flat kerbs
+kerb_alt        = ["#f2c500", "#111111"]   # yellow/black sausage kerbs at chicane apexes
+runoff_paint    = []                       # run-offs are plain asphalt (street circuit)
+gravel          = "#c9b48a"                # practically none; kept for generator default
+grass           = "#5a8a3a"                # tropical park lawns (Padang, Esplanade Park, Marina Promenade)
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#1a2b6b", "#ffffff", "#d1202a", "#f2a900"]  # navy/white with Singapore Airlines gold + F1 red boards
+wall_concrete   = "#e6e4de"                # white-painted concrete blocks under debris fences
+fence           = "#8a9096"                # debris fencing
+grandstand_seat = "#2d4f9e"                # blue temporary-grandstand seating
+grandstand_roof = "#f2f2f2"
+pit_building    = "#e9ecef"                # permanent white/light-grey pit building with glass upper floor
+pit_roof        = "#cfd4d8"
+start_line      = "#ffffff"
+water           = "#3d6e78"                # Marina Bay (fresh-water reservoir), green-teal
+
+[notes]
+text = """
+Night street race (floodlit) - colours given are daylight values. Only the pit straight / pit building next to the Singapore Flyer is permanent; rest is public roads lined with concrete walls and debris fences.
+Since 2023 the lap skips the old Turns 16-19 under the Float@Marina Bay grandstand (NS Square construction): Raffles Avenue runs straight on to the final corners (4.940 km, 19 turns). That section (and the Bay Grandstand) is expected to return from 2027.
+Landmarks (approx. lat, lon):
+- Singapore Flyer (white steel ferris wheel, 165 m, glass capsules): 1.2893, 103.8631 - right beside the pit building / final corners.
+- Pit building & Pit Grandstand: 1.2912, 103.8638.
+- Benjamin Sheares Bridge (elevated ECP viaduct passing over the circuit near the final corners): ~1.2880, 103.8650.
+- Marina Bay Sands (3 x 55-storey towers + SkyPark 'ship' on top, pale grey/white concrete & blue-grey glass): 1.2834, 103.8607 - across the bay, south of the circuit.
+- ArtScience Museum (white lotus shape): 1.2863, 103.8593.
+- Helix Bridge (steel double-helix footbridge): 1.2875, 103.8605.
+- NS Square / former Float@Marina Bay platform (construction site): 1.2888, 103.8590.
+- Esplanade - Theatres on the Bay (two 'durian' domes with spiky aluminium sun-shades): 1.2897, 103.8555 - Raffles Ave / Esplanade Drive pass beside it.
+- Esplanade Bridge (track crosses Singapore River mouth): 1.2884, 103.8544.
+- Merlion statue (white): 1.2868, 103.8545.
+- The Fullerton Hotel (neoclassical, pale granite/cream): 1.2863, 103.8531 - Fullerton Road section.
+- Anderson Bridge (white steel arch bridge, track crosses it): 1.2878, 103.8522.
+- Padang field, Old Supreme Court / City Hall (National Gallery, columns + dome): 1.2903, 103.8515 - St Andrew's Road section.
+- Victoria Theatre & Concert Hall (white with clock tower): 1.2882, 103.8516.
+- War Memorial Park (four white 70 m pillars 'chopsticks'): 1.2926, 103.8551.
+- Raffles City / Swissotel The Stamford (tall cylindrical tower): 1.2932, 103.8530.
+- Suntec City / Marina Square towers north of Raffles Boulevard: ~1.2935, 103.8590.
+"""
