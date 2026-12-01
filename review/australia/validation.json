@@ -104,14 +104,81 @@
   }
  },
  "barriers": {
-  "runs": 36,
-  "generated_runs": 14,
-  "mapped_runs": 22,
+  "runs": 70,
+  "generated_runs": 70,
+  "mapped_runs": 0,
   "crossing_track_surface": [],
-  "closer_than_0.8m_to_track_edge": [],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "wall",
+    "generated",
+    252.0,
+    0.79
+   ],
+   [
+    "wall",
+    "generated",
+    626.0,
+    0.79
+   ],
+   [
+    "wall",
+    "generated",
+    1862.0,
+    0.76
+   ],
+   [
+    "wall",
+    "generated",
+    3278.0,
+    0.8
+   ],
+   [
+    "wall",
+    "generated",
+    4118.0,
+    0.76
+   ],
+   [
+    "wall",
+    "generated",
+    4280.0,
+    0.8
+   ],
+   [
+    "wall",
+    "generated",
+    330.0,
+    0.8
+   ],
+   [
+    "wall",
+    "generated",
+    1070.0,
+    0.8
+   ],
+   [
+    "wall",
+    "generated",
+    1866.0,
+    0.8
+   ],
+   [
+    "wall",
+    "generated",
+    3246.0,
+    0.8
+   ],
+   [
+    "wall",
+    "generated",
+    4280.0,
+    0.8
+   ]
+  ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1486,
-  "lone_posts_not_on_a_fence_run": 2,
+  "posts_total": 1537,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }
