@@ -1,0 +1,68 @@
+slug        = "brazil-interlagos"
+name        = "Autódromo José Carlos Pace (Interlagos)"
+grand_prix  = "São Paulo Grand Prix"
+round       = 21
+country     = "Brazil"
+city        = "São Paulo"
+layout_year = 2026                     # 1990-era layout, unchanged since; resurfaced 2024
+length_km   = 4.309                    # official; OSM chain of the ways below = 4.313 km (closed loop)
+turns       = 15
+center      = [-23.7017, -46.6973]     # lat, lon of circuit centre
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+# Includes pits/paddock (west, main straight), Setor G/A/M grandstands, infield lake, kart track (east).
+bbox        = [-23.7088, -46.7032, -23.6946, -46.6905]
+# OSM way ids of the current GP layout (highway=raceway), in lap order, from
+# OSM type=circuit relation 6781071 (starts on the main straight just before S do Senna).
+# Pit lane (not part of lap): 33779109. Kart track / "Quartermile" ways excluded.
+raceway_way_ids = [
+  138567241, 131439569, 189535473, 807691487, 138566995, 138567001, 138566996,
+  807691486, 138567000, 138566997, 138566994, 138567002, 190164735, 138566998,
+  138566993, 190164734, 138566999, 138567236, 189535472, 190164736, 138567242,
+  190164737, 138567239, 138567234, 190164733,
+]
+start_finish = [-23.70375, -46.69998]  # OSM start node 13826424125; finish line node 13826424126 is ~60 m further back up the straight at [-23.70322, -46.70013]
+direction   = "anticlockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = "4e5f0ebb2f2b48d289d5f6231c22512b"
+title   = "(failed import) Interlagos Circuit 2023 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/4e5f0ebb2f2b48d289d5f6231c22512b"
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#2f3034"                # very dark fresh asphalt after 2024 full resurfacing
+kerb            = ["#2e8b3a", "#f2c916"]   # green / yellow (Brazilian colours)
+kerb_alt        = ["#d0202a", "#ffffff"]   # red / white on some kerbs and sausage kerbs
+runoff_paint    = ["#2e8b3a", "#1f5fb4"]   # green painted run-off, blue sponsor-painted areas
+gravel          = "#b8875a"                # reddish-brown local gravel traps
+grass           = "#4d7f2e"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#1f5fb4", "#ffffff", "#2e8b3a", "#d0202a"]  # sponsor boards / tecpro covers
+wall_concrete   = "#d6d3cc"
+fence           = "#9aa0a6"
+grandstand_seat = "#1d4fa3"                # blue seats (41k new seats ex-Paris 2024 installed 2025)
+grandstand_roof = "#e6e8ea"                # white / light-grey metal roofs (Setor A, M, B)
+pit_building    = "#f0f0ee"                # white/light-grey pit and paddock building
+pit_roof        = "#cfd2d6"
+start_line      = "#ffffff"
+water           = "#4a6f5c"                # infield lake, greenish
+
+[notes]
+text = """
+Anticlockwise, very hilly (~40 m elevation change); start on the downhill main straight, pits on the inside (west/north-west).
+Landmarks (approx lat, lon):
+- Start line on main straight (Reta dos Boxes) [-23.7038, -46.7000]; finish line [-23.7032, -46.7001].
+- Pit/paddock building along the main straight, inside of the circuit [-23.7041, -46.6982]; new 3-storey hospitality building behind the paddock (2025).
+- S do Senna (T1-T2) at the bottom of the straight [-23.7062, -46.6985]; Curva do Sol (T3) [-23.7059, -46.6961].
+- Reta Oposta (back straight, DRS) [-23.7030, -46.6949]; Descida do Lago (T4-T5) [-23.6997, -46.6942].
+- Infield lake beside Descida do Lago [-23.6981, -46.6949].
+- Ferradura (T6-T7) [-23.7023, -46.6986]; Laranjinha (T8) [-23.7021, -46.6996]; Pinheirinho (T10) [-23.7006, -46.6988];
+  Bico de Pato (T11) [-23.6989, -46.6994]; Mergulho (T12) [-23.6992, -46.6978]; Junção (T13) [-23.6980, -46.6964].
+- Subida dos Boxes / Arquibancadas uphill flat-out run to the line [-23.6980, -46.6996] .. [-23.7012, -46.7005].
+- Setor A grandstand at Subida dos Boxes, Setor M/B along the main straight [-23.7052, -46.6999], large blue Setor G grandstand at the Junção / Subida area.
+- Kartódromo Ayrton Senna (kart track) east of Reta Oposta [-23.7034, -46.6937] - not part of the layout.
+- Ayrton Senna mural (by Kobra) in the venue; Senna's statue near the main gate.
+- Dense residential neighbourhood (Interlagos / Cidade Dutra) right up to the outer walls; Guarapiranga and Billings reservoirs are 1-2 km away (outside bbox).
+"""

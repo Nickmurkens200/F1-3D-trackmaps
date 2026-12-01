@@ -1,0 +1,62 @@
+slug        = "qatar-lusail"
+name        = "Lusail International Circuit"
+grand_prix  = "Qatar Grand Prix"
+round       = 23
+country     = "Qatar"
+city        = "Lusail"
+layout_year = 2026                     # GP layout unchanged since 2004; venue rebuilt 2023 (new pit building, grandstands, resurfacing, kerbs)
+length_km   = 5.419
+turns       = 16
+center      = [25.4905, 51.4538]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [25.4815, 51.4450, 25.4995, 51.4625]
+# OSM way ids of the current GP layout (highway=raceway), from OSM type=circuit relation 21297662
+# "Lusail Grand Prix Circuit": 152483595 (4172 m) + 1553605580 (1260 m) = closed loop ~5.43 km.
+# Not part of the lap (relation members, model as asphalt only): F1 pit entry 1037707300, Pit Lane 196193732,
+# MotoGP Long Lap Penalty 1004121313. Excluded: club-layout ways 1316236347 / 1316236348, MotoGP pit entry 1004121314,
+# second pit lane 1299064755, karting 1316259420 / 1436426769.
+raceway_way_ids = [152483595, 1553605580]
+start_finish = [25.48905, 51.44974]    # OSM node 14134811030 (raceway=start-finish)
+direction   = "clockwise"
+
+[sketchfab]                            # newest downloadable layout model, reference only
+uid     = ""
+title   = ""
+author  = ""
+license = ""
+url     = ""
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#4a4b4f"                # fresh 2023 resurfacing, sun-bleached grey
+kerb            = ["#d0202a", "#ffffff"]   # red/white flat kerbs
+kerb_alt        = ["#f2c500", "#d0202a"]   # 2023 outer "double"/50 mm pyramid kerbs, yellow-faced (approx.)
+runoff_paint    = ["#8a1538", "#ffffff", "#2f8a45"]  # Sadu-pattern painted run-off (Qatar maroon, white, green) - approx.
+gravel          = "#d6bf92"                # pale desert gravel strips added behind kerbs 2023
+grass           = "#6a9a3c"                # irrigated lawns around paddock / entrance only
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#8a1538", "#ffffff", "#111111", "#5c0632"]  # Qatar Airways / Ooredoo maroon & white boards, black tyre walls
+wall_concrete   = "#e0dbd0"
+fence           = "#9aa0a6"
+grandstand_seat = "#8a1538"                # uncertain - see source.md
+grandstand_roof = "#f2f2f2"                # white canopy over main grandstand
+pit_building    = "#e9e6e0"                # 2023 pit building (402 m), light/white facade with glazing
+pit_roof        = "#d9d9d9"
+start_line      = "#ffffff"
+water           = "#3f6f8f"                # no water on site; default
+
+[notes]
+text = """
+Flat desert circuit north of Doha, in the Lusail city area; night race under permanent floodlights (~3,600 lamps on masts all round the lap).
+Lap runs clockwise; ~1.07 km main straight runs SE -> NW on the west side of the site, Turn 1 at its NW end (25.4925, 51.4476).
+Landmarks (approx lat/lon):
+- Pit building (rebuilt 2023, 402.1 m - Guinness record longest motorsport pit building; 50 garages + 3 floors race control): 25.4887, 51.4506 (OSM way 152483597), east of the main straight.
+- Main grandstand (opposite pits, west of straight, ~7,500 seats, white canopy): 25.4883, 51.4497 (OSM way 152483596).
+- Large bleachers north-west of T1: 25.4908, 51.4482 (OSM 1567982803); bleachers near T10-ish south: 25.4829, 51.4536 (OSM 1568200891); bleachers north: 25.4955, 51.4522 (OSM 1316027537).
+- "Lusail Hill" raised spectator mound at Turn 1 (added 2023): approx 25.4930, 51.4465.
+- Communication tower: 25.4969, 51.4508 (OSM 1316739891). Tower building SE of site: 25.4827, 51.4596 (OSM 1317690464).
+- Lusail Multipurpose Hall (large arena, 15,300 seats) just SE of the circuit: 25.4811, 51.4635 (edge of bbox, optional).
+- Kart track inside the north-east of the site: 25.4908, 51.4584 (OSM 1316259420) - do not merge with GP track.
+- Paddock / hospitality and carports east of the pit building: 25.486-25.491, 51.450-51.453.
+- Surroundings: sand (natural=sand) everywhere inside the lap, small irrigated grass/garden patches near the paddock.
+"""

@@ -1,0 +1,800 @@
+//! Builds the complete stylised track scene.
+use crate::config::{any_color, hex, Config};
+use crate::geo::*;
+use crate::mesh::*;
+use crate::osm::{Area, Osm, Way};
+use std::collections::{HashMap, HashSet};
+
+pub struct Ctx<'a> {
+    pub cfg: &'a Config,
+    pub proj: Proj,
+    pub osm: &'a Osm,
+    pub hf: Heightfield,
+    pub img: &'a Mosaic<[u8; 3]>,
+    pub ext: (f64, f64, f64, f64), // xmin, nmin, xmax, nmax
+    pub base: f64,
+    pub tracks: Vec<TrackLine>,
+    pub hash: HashMap<(i64, i64), Vec<(P2, f64)>>, // track sample -> half width
+    pub buildings: Vec<Vec<P2>>,
+    pub log: Vec<String>,
+}
+
+#[derive(Clone)]
+pub struct TrackLine { pub p: Vec<P2>, pub h: Vec<f64>, pub bridge: Vec<bool>, pub width: f64, pub pit: bool, pub closed: bool }
+
+const HC: f64 = 16.0;
+
+impl<'a> Ctx<'a> {
+    pub fn ll(&self, x: f64, n: f64) -> (f64, f64) { self.proj.inv(x, n) }
+    pub fn mpp(&self) -> f64 { 156543.03 * self.proj.lat0.to_radians().cos() / (1u64 << self.img.z) as f64 }
+    /// real-life colour from imagery, averaged over radius `r` metres
+    pub fn sat(&self, x: f64, n: f64, r: f64) -> [f32; 3] {
+        let (la, lo) = self.ll(x, n);
+        self.img.mean(la, lo, (r / self.mpp()).round().max(0.0) as i64)
+    }
+    pub fn h(&self, x: f64, n: f64) -> f64 { self.hf.sample(x, n) }
+    pub fn inside(&self, p: P2) -> bool { p.0 >= self.ext.0 && p.0 <= self.ext.2 && p.1 >= self.ext.1 && p.1 <= self.ext.3 }
+    /// distance to the nearest track edge (negative = on the track)
+    pub fn track_dist(&self, p: P2) -> f64 {
+        let (ci, cj) = ((p.0 / HC).floor() as i64, (p.1 / HC).floor() as i64);
+        let mut best = f64::MAX;
+        for di in -4..=4 { for dj in -4..=4 {
+            if let Some(v) = self.hash.get(&(ci + di, cj + dj)) { for (q, hw) in v { best = best.min(dist(p, *q) - hw); } }
+        } }
+        best
+    }
+    fn index_tracks(&mut self) {
+        self.hash.clear();
+        for t in &self.tracks { for q in &t.p {
+            self.hash.entry(((q.0 / HC).floor() as i64, (q.1 / HC).floor() as i64)).or_default().push((*q, t.width / 2.0));
+        } }
+    }
+}
+
+pub fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] { [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t] }
+pub fn scale(a: [f32; 3], s: f32) -> [f32; 3] { [(a[0] * s).min(1.0), (a[1] * s).min(1.0), (a[2] * s).min(1.0)] }
+/// Satellite colours are slightly hazy/dark; this gives the clean "real colour" look.
+pub fn stylize(c: [f32; 3], sat: f32, bright: f32) -> [f32; 3] {
+    let l = (c[0] + c[1] + c[2]) / 3.0;
+    let s = [l + (c[0] - l) * sat, l + (c[1] - l) * sat, l + (c[2] - l) * sat];
+    [ (s[0] * bright).clamp(0.0, 1.0), (s[1] * bright).clamp(0.0, 1.0), (s[2] * bright).clamp(0.0, 1.0) ]
+}
+fn desat(c: [f32; 3], k: f32) -> [f32; 3] { stylize(c, k, 1.0) }
+
+// ---------------------------------------------------------------- tracks
+
+fn way_is_bridge(w: &Way, cfg: &Config) -> bool {
+    cfg.build.bridge_way_ids.contains(&w.id) || w.tag("bridge").map(|b| b != "no").unwrap_or(false)
+}
+fn way_is_pit(w: &Way, cfg: &Config) -> bool {
+    if cfg.pit_lane_way_ids.contains(&w.id) || cfg.build.pit_way_ids.contains(&w.id) { return true; }
+    if w.tag("raceway") == Some("pit_lane") || w.tag("service") == Some("pit_lane") || w.tag("raceway") == Some("pitlane") { return true; }
+    w.tags.iter().any(|(k, v)| { let v = v.to_lowercase(); (k == "name" || k == "description") && (v.contains("pit lane") || v.contains("pitlane") || v.contains("pit-lane") || v.contains("boxengasse") || v.contains("voie des stands")) })
+}
+
+/// Greedily chain sampled pieces whose ends meet (within `tol` metres).
+fn chain(mut pieces: Vec<(Vec<P2>, Vec<bool>)>, tol: f64) -> Vec<(Vec<P2>, Vec<bool>)> {
+    let mut out = vec![];
+    while !pieces.is_empty() {
+        let (mut cp, mut cb) = pieces.remove(0);
+        loop {
+            let (s, e) = (cp[0], *cp.last().unwrap());
+            let mut best: Option<(usize, u8, f64)> = None;
+            for (i, (p, _)) in pieces.iter().enumerate() {
+                let opts = [(0u8, dist(e, p[0])), (1, dist(e, *p.last().unwrap())), (2, dist(s, *p.last().unwrap())), (3, dist(s, p[0]))];
+                for (k, d) in opts { if d < tol && best.map(|b| d < b.2).unwrap_or(true) { best = Some((i, k, d)); } }
+            }
+            let Some((i, k, _)) = best else { break };
+            let (mut p, mut b) = pieces.remove(i);
+            match k {
+                0 => { cp.extend_from_slice(&p[1..]); cb.extend_from_slice(&b[1..]); }
+                1 => { p.reverse(); b.reverse(); cp.extend_from_slice(&p[1..]); cb.extend_from_slice(&b[1..]); }
+                2 => { p.extend_from_slice(&cp[1..]); b.extend_from_slice(&cb[1..]); cp = p; cb = b; }
+                _ => { p.reverse(); b.reverse(); p.extend_from_slice(&cp[1..]); b.extend_from_slice(&cb[1..]); cp = p; cb = b; }
+            }
+        }
+        out.push((cp, cb));
+    }
+    out
+}
+
+fn smooth(v: &[f64], closed: bool, r: usize, passes: usize) -> Vec<f64> {
+    let n = v.len();
+    let mut cur = v.to_vec();
+    for _ in 0..passes {
+        let mut nx = cur.clone();
+        for i in 0..n {
+            let mut s = 0.0; let mut c = 0.0;
+            for d in -(r as i64)..=(r as i64) {
+                let j = i as i64 + d;
+                let j = if closed { j.rem_euclid(n as i64) } else { j.clamp(0, n as i64 - 1) } as usize;
+                s += cur[j]; c += 1.0;
+            }
+            nx[i] = s / c;
+        }
+        cur = nx;
+    }
+    cur
+}
+
+pub fn build_tracks(cx: &mut Ctx, raw_h: &Heightfield) {
+    let cfg = cx.cfg;
+    let mut lap_ids: Vec<i64> = cfg.raceway_way_ids.clone();
+    if lap_ids.is_empty() {
+        lap_ids = cx.osm.ways.values().filter(|w| w.tag("highway") == Some("raceway") && !way_is_pit(w, cfg)
+            && w.tag("sport").map(|s| !s.contains("kart")).unwrap_or(true)).map(|w| w.id).collect();
+        cx.log.push(format!("auto-detected {} raceway ways", lap_ids.len()));
+    }
+    let lap_set: HashSet<i64> = lap_ids.iter().copied().collect();
+    let mut lap = vec![]; let mut pit = vec![];
+    let mut missing = vec![];
+    for id in &lap_ids {
+        let Some(w) = cx.osm.ways.get(id) else { missing.push(*id); continue };
+        let p = resample(&w.pts, 2.0);
+        let b = vec![way_is_bridge(w, cfg); p.len()];
+        if way_is_pit(w, cfg) { pit.push((p, b)); } else { lap.push((p, b)); }
+    }
+    if !missing.is_empty() { cx.log.push(format!("WARNING: {} listed ways not found: {:?}", missing.len(), missing)); }
+    // pit lanes: explicitly listed + raceway ways tagged as pit lane inside the area
+    let mut pit_ids: Vec<i64> = cfg.pit_lane_way_ids.iter().chain(cfg.build.pit_way_ids.iter()).copied().collect();
+    for w in cx.osm.ways.values() {
+        if w.tag("highway") == Some("raceway") && way_is_pit(w, cfg) && !lap_set.contains(&w.id) { pit_ids.push(w.id); }
+    }
+    pit_ids.sort(); pit_ids.dedup();
+    for id in pit_ids { if lap_set.contains(&id) { continue; } if let Some(w) = cx.osm.ways.get(&id) {
+        let p = resample(&w.pts, 2.0); let b = vec![way_is_bridge(w, cfg); p.len()]; pit.push((p, b));
+    } }
+    let mut lines = vec![];
+    let lap_chains = chain(lap, 30.0);
+    for (p, b) in lap_chains {
+        let closed = p.len() > 10 && dist(p[0], *p.last().unwrap()) < 30.0;
+        lines.push(TrackLine { p, h: vec![], bridge: b, width: cfg.build.track_width, pit: false, closed });
+    }
+    // open fragments next to a closed lap are pit lanes / access roads
+    if lines.iter().any(|l| l.closed) { for l in lines.iter_mut() { if !l.closed { l.pit = true; l.width = cfg.build.pit_width; } } }
+    for (p, b) in chain(pit, 8.0) { lines.push(TrackLine { p, h: vec![], bridge: b, width: cfg.build.pit_width, pit: true, closed: false }); }
+    for e in &cfg.build.extra_raceways {
+        let pts: Vec<P2> = e.points.iter().map(|q| cx.proj.fwd(q[0], q[1])).collect();
+        let p = resample(&pts, 2.0);
+        let closed = p.len() > 10 && dist(p[0], *p.last().unwrap()) < 30.0;
+        let n = p.len();
+        lines.push(TrackLine { p, h: vec![], bridge: vec![e.bridge; n], width: e.width.unwrap_or(if e.pit { cfg.build.pit_width } else { cfg.build.track_width }), pit: e.pit, closed });
+    }
+    let lap_len: f64 = lines.iter().filter(|l| !l.pit).map(|l| polyline_len(&l.p)).sum();
+    cx.log.push(format!("lap pieces: {} (closed: {}), total {:.3} km; pit pieces: {}", lines.iter().filter(|l| !l.pit).count(),
+        lines.iter().filter(|l| !l.pit && l.closed).count(), lap_len / 1000.0, lines.iter().filter(|l| l.pit).count()));
+    // heights
+    for l in lines.iter_mut() {
+        let raw: Vec<f64> = l.p.iter().map(|q| raw_h.sample(q.0, q.1)).collect();
+        let mut h = smooth(&raw, l.closed, 8, 3);
+        // bridges: lift runs above the ground
+        let n = h.len();
+        let mut i = 0;
+        while i < n {
+            if !l.bridge[i] { i += 1; continue; }
+            let s = i; while i < n && l.bridge[i] { i += 1; }
+            let e = i; // [s, e)
+            let h0 = if s > 0 { h[s - 1] } else { h[s] };
+            let h1 = if e < n { h[e] } else { h[e - 1] };
+            let len = (e - s).max(1) as f64;
+            for k in s..e {
+                let t = (k - s) as f64 / len;
+                let base = h0 + (h1 - h0) * t;
+                h[k] = base.max(raw[k] + 7.5 * (std::f64::consts::PI * t).sin().min(1.0) * 1.0);
+            }
+        }
+        l.h = smooth(&h, l.closed, 3, 1);
+    }
+    cx.tracks = lines;
+    cx.index_tracks();
+}
+
+/// Flatten the terrain under the tracks so the asphalt sits cleanly on it.
+pub fn stamp_tracks(cx: &mut Ctx) {
+    let hf = &mut cx.hf;
+    let mut acc = vec![0f32; hf.h.len()]; let mut wsum = vec![0f32; hf.h.len()]; let mut wmax = vec![0f32; hf.h.len()];
+    for t in &cx.tracks {
+        for (i, q) in t.p.iter().enumerate() {
+            if t.bridge[i] { continue; }
+            let inner = t.width / 2.0 + 5.0; let outer = inner + 18.0;
+            let (i0, i1) = (((q.0 - outer - hf.x0) / hf.res).floor().max(0.0) as usize, (((q.0 + outer - hf.x0) / hf.res).ceil() as usize).min(hf.nx - 1));
+            let (j0, j1) = (((q.1 - outer - hf.n0) / hf.res).floor().max(0.0) as usize, (((q.1 + outer - hf.n0) / hf.res).ceil() as usize).min(hf.ny - 1));
+            for j in j0..=j1 { for ii in i0..=i1 {
+                let p = (hf.x0 + ii as f64 * hf.res, hf.n0 + j as f64 * hf.res);
+                let d = dist(p, *q);
+                if d > outer { continue; }
+                let wgt = if d <= inner { 1.0 } else { let s = 1.0 - (d - inner) / (outer - inner); s * s * (3.0 - 2.0 * s) } as f32;
+                let k = j * hf.nx + ii;
+                let ww = 1.0 / (1.0 + d as f32);
+                acc[k] += t.h[i] as f32 * ww; wsum[k] += ww; wmax[k] = wmax[k].max(wgt);
+            } }
+        }
+    }
+    for k in 0..hf.h.len() { if wsum[k] > 0.0 { hf.h[k] = hf.h[k] * (1.0 - wmax[k]) + acc[k] / wsum[k] * wmax[k]; } }
+}
+
+fn tangent(p: &[P2], i: usize, closed: bool) -> P2 {
+    let n = p.len();
+    let (a, b) = if closed { (p[(i + n - 1) % n], p[(i + 1) % n]) } else { (p[i.saturating_sub(1)], p[(i + 1).min(n - 1)]) };
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1); let l = (dx * dx + dy * dy).sqrt().max(1e-9);
+    (dx / l, dy / l)
+}
+fn curvature(p: &[P2], i: usize, closed: bool, k: usize) -> f64 {
+    let n = p.len();
+    let g = |j: i64| -> P2 { if closed { p[j.rem_euclid(n as i64) as usize] } else { p[j.clamp(0, n as i64 - 1) as usize] } };
+    let (a, b, c) = (g(i as i64 - k as i64), g(i as i64), g(i as i64 + k as i64));
+    let (u, v) = ((b.0 - a.0, b.1 - a.1), (c.0 - b.0, c.1 - b.1));
+    let cr = u.0 * v.1 - u.1 * v.0; let dt = u.0 * v.0 + u.1 * v.1;
+    let ang = cr.atan2(dt);
+    let len = (dist(a, b) + dist(b, c)).max(1e-6);
+    ang / len * 2.0 // signed (left turn positive), ~ 1/R
+}
+
+pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
+    let cfg = cx.cfg; let c = &cfg.colors;
+    let asphalt = hex(&c.asphalt);
+    let pit_asphalt = scale(asphalt, 1.12);
+    let white = hex(&c.start_line);
+    let kerb: Vec<[f32; 3]> = c.kerb.list().iter().map(|s| hex(s)).collect();
+    let kerb = if kerb.is_empty() { vec![[0.82, 0.12, 0.16], [1.0, 1.0, 1.0]] } else { kerb };
+    let concrete = hex(&c.wall_concrete);
+    let mut road = Mesh::default(); let mut paint = Mesh::default(); let mut walls = Mesh::default();
+    let b = cx.base;
+    for t in &cx.tracks {
+        let n = t.p.len(); if n < 2 { continue; }
+        let hw = t.width / 2.0;
+        let perps: Vec<P2> = (0..n).map(|i| { let d = tangent(&t.p, i, t.closed); (-d.1, d.0) }).collect();
+        let at = |i: usize, off: f64, dh: f64| -> V3 { let q = t.p[i]; let pp = perps[i]; w(q.0 + pp.0 * off, q.1 + pp.1 * off, t.h[i] - b + dh) };
+        let segs = if t.closed { n } else { n - 1 };
+        let curv: Vec<f64> = (0..n).map(|i| curvature(&t.p, i, t.closed, 6)).collect();
+        for s in 0..segs {
+            let (i, j) = (s, (s + 1) % n);
+            if dist(t.p[i], t.p[j]) > 6.0 { continue; }
+            let col = if t.pit { pit_asphalt } else { asphalt };
+            road.up_quad(at(i, -hw, 0.15), at(j, -hw, 0.15), at(j, hw, 0.15), at(i, hw, 0.15), col);
+            // white edge lines
+            for sgn in [-1.0, 1.0] {
+                paint.up_quad(at(i, sgn * (hw - 0.45), 0.18), at(j, sgn * (hw - 0.45), 0.18), at(j, sgn * (hw - 0.2), 0.18), at(i, sgn * (hw - 0.2), 0.18), white);
+            }
+            // bridge sides
+            if t.bridge[i] {
+                for sgn in [-1.0, 1.0] {
+                    let gi = cx.h(t.p[i].0 + perps[i].0 * sgn * hw, t.p[i].1 + perps[i].1 * sgn * hw) - b;
+                    let gj = cx.h(t.p[j].0 + perps[j].0 * sgn * hw, t.p[j].1 + perps[j].1 * sgn * hw) - b;
+                    let (ti, tj) = (at(i, sgn * hw, 0.15), at(j, sgn * hw, 0.15));
+                    let out = w(perps[i].0 * sgn, perps[i].1 * sgn, 0.0);
+                    walls.quad([ti[0], gi - 1.0, ti[2]], [tj[0], gj - 1.0, tj[2]], add(tj, [0.0, 1.0, 0.0]), add(ti, [0.0, 1.0, 0.0]), out, concrete);
+                    walls.quad([ti[0], gi - 1.0, ti[2]], [tj[0], gj - 1.0, tj[2]], add(tj, [0.0, 1.0, 0.0]), add(ti, [0.0, 1.0, 0.0]), mul(out, -1.0), concrete);
+                }
+            }
+            // kerbs on corners
+            if !t.pit && curv[i].abs() > 1.0 / cfg.build.kerb_radius {
+                let col = kerb[(s / 1) % kerb.len()];
+                for sgn in [-1.0, 1.0] {
+                    paint.up_quad(at(i, sgn * (hw - 0.15), 0.21), at(j, sgn * (hw - 0.15), 0.21), at(j, sgn * (hw + 1.2), 0.21), at(i, sgn * (hw + 1.2), 0.21), col);
+                }
+            }
+        }
+        // pit wall between pit lane and main straight
+        if t.pit {
+            let mut prev: Option<V3> = None;
+            for i in (0..n).step_by(2) {
+                let q = t.p[i];
+                // which side is the main track on?
+                let mut side = 0.0;
+                for o in &cx.tracks { if o.pit { continue; } for m in o.p.iter().step_by(3) {
+                    let d = dist(q, *m);
+                    if d < t.width / 2.0 + o.width / 2.0 + 14.0 { side = (m.0 - q.0) * perps[i].0 + (m.1 - q.1) * perps[i].1; break; }
+                } if side != 0.0 { break; } }
+                if side == 0.0 { prev = None; continue; }
+                let sgn = side.signum();
+                let p3 = at(i, sgn * (hw + 0.6), 0.0);
+                if let Some(pv) = prev { walls.wall(pv, p3, 0.5, 1.3, concrete, concrete); }
+                prev = Some(p3);
+            }
+        }
+    }
+    (road, paint, walls)
+}
+
+pub fn start_line(cx: &Ctx, m: &mut Mesh) {
+    let Some(sf) = cx.cfg.start_finish else { return };
+    let q = cx.proj.fwd(sf[0], sf[1]);
+    let mut best = (f64::MAX, 0usize, 0usize);
+    for (ti, t) in cx.tracks.iter().enumerate() { if t.pit { continue; } for (i, p) in t.p.iter().enumerate() { let d = dist(q, *p); if d < best.0 { best = (d, ti, i); } } }
+    if best.0 > 80.0 { return; }
+    let t = &cx.tracks[best.1]; let i = best.2;
+    let d = tangent(&t.p, i, t.closed); let pp = (-d.1, d.0);
+    let hw = t.width / 2.0; let h = t.h[i] - cx.base + 0.2;
+    let c = t.p[i];
+    let sq = t.width / 12.0;
+    for a in 0..12 { for r in 0..2 {
+        let col = if (a + r) % 2 == 0 { [0.97, 0.97, 0.97] } else { [0.05, 0.05, 0.05] };
+        let o0 = -hw + a as f64 * sq; let o1 = o0 + sq; let s0 = r as f64 * sq - sq; let s1 = s0 + sq;
+        let p = |o: f64, s: f64| w(c.0 + pp.0 * o + d.0 * s, c.1 + pp.1 * o + d.1 * s, h);
+        m.up_quad(p(o0, s0), p(o1, s0), p(o1, s1), p(o0, s1), col);
+    } }
+    // start gantry
+    let dark = [0.08, 0.08, 0.1];
+    for sgn in [-1.0, 1.0] {
+        let p = (c.0 + pp.0 * sgn * (hw + 1.5), c.1 + pp.1 * sgn * (hw + 1.5));
+        m.block(w(p.0, p.1, cx.h(p.0, p.1) - cx.base), (d.1).atan2(d.0), 0.8, 0.8, 7.5, [0.85, 0.85, 0.87], [0.85, 0.85, 0.87]);
+    }
+    let yaw = pp.1.atan2(pp.0);
+    m.block(w(c.0, c.1, h + 6.3), yaw, t.width + 4.0, 0.9, 1.4, dark, dark);
+    for k in 0..5 { let o = -2.0 + k as f64; m.block(w(c.0 + pp.0 * o - d.0 * 0.5, c.1 + pp.1 * o - d.1 * 0.5, h + 6.5), yaw, 0.5, 0.3, 0.9, [0.9, 0.08, 0.08], [0.9, 0.08, 0.08]); }
+}
+
+// ---------------------------------------------------------------- barriers
+
+pub fn barriers(cx: &mut Ctx, m: &mut Mesh) {
+    let c = &cx.cfg.colors;
+    let tec: Vec<[f32; 3]> = c.barrier_tecpro.list().iter().map(|s| hex(s)).collect();
+    let tec = if tec.is_empty() { vec![hex("#d0202a"), hex("#ffffff")] } else { tec };
+    let armco = hex(&c.barrier_armco); let conc = hex(&c.wall_concrete); let fence = hex(&c.fence);
+    let b = cx.base;
+    let mut total = 0.0;
+    let skip: HashSet<i64> = cx.cfg.build.skip_way_ids.iter().copied().collect();
+    let mut ways: Vec<&Way> = cx.osm.ways.values().filter(|w| w.tag("barrier").is_some() && !skip.contains(&w.id)).collect();
+    ways.sort_by_key(|w| w.id);
+    for wy in ways {
+        let kind = wy.tag("barrier").unwrap();
+        if !["guard_rail", "wall", "fence", "jersey_barrier", "retaining_wall", "tyres", "kerb_barrier"].contains(&kind) { continue; }
+        let pts = resample(&wy.pts, 3.0);
+        let near = pts.iter().any(|p| cx.track_dist(*p) < 60.0);
+        if !near { continue; }
+        for (k, s) in pts.windows(2).enumerate() {
+            let (a, e) = (s[0], s[1]);
+            if !cx.inside(a) { continue; }
+            let (ha, he) = (cx.h(a.0, a.1) - b, cx.h(e.0, e.1) - b);
+            let (pa, pe) = (w(a.0, a.1, ha), w(e.0, e.1, he));
+            match kind {
+                "guard_rail" | "tyres" => { m.wall(pa, pe, 0.6, 1.0, tec[k % tec.len()], armco); total += 3.0; }
+                "wall" | "jersey_barrier" | "retaining_wall" | "kerb_barrier" => { m.wall(pa, pe, 0.45, 1.15, conc, conc); total += 3.0; }
+                _ => {
+                    if k % 2 == 0 { m.wall(pa, add(pa, mul(norm(sub(pe, pa)), 0.12)), 0.12, 3.2, fence, fence); }
+                    m.wall(add(pa, [0.0, 3.1, 0.0]), add(pe, [0.0, 3.1, 0.0]), 0.06, 0.08, fence, fence);
+                }
+            }
+        }
+    }
+    let lap: f64 = cx.tracks.iter().filter(|t| !t.pit).map(|t| polyline_len(&t.p)).sum();
+    cx.log.push(format!("OSM barriers near track: {:.0} m", total));
+    if !cx.cfg.build.auto_barriers || total > lap * 0.6 { return; }
+    // generated barriers: TecPro line + debris fence on both sides of the lap
+    let off0 = cx.cfg.build.auto_barrier_offset;
+    let tracks = cx.tracks.clone();
+    for t in tracks.iter().filter(|t| !t.pit) {
+        let n = t.p.len();
+        for sgn in [-1.0f64, 1.0] {
+            let mut prev: Option<(V3, usize)> = None;
+            for i in (0..n).step_by(2) {
+                let d = tangent(&t.p, i, t.closed); let pp = (-d.1, d.0);
+                let k = curvature(&t.p, i, t.closed, 8);
+                let outside = k * sgn < 0.0; // turning away from this side
+                let off = t.width / 2.0 + off0 + if outside { (k.abs() * 2500.0).min(25.0) } else { 0.0 };
+                let q = (t.p[i].0 + pp.0 * sgn * off, t.p[i].1 + pp.1 * sgn * off);
+                let ok = cx.inside(q) && cx.track_dist(q) > off0 * 0.6 && !cx.buildings.iter().any(|r| point_in_poly(q, r));
+                if !ok { prev = None; continue; }
+                let p3 = w(q.0, q.1, cx.h(q.0, q.1) - b);
+                if let Some((pv, pi)) = prev {
+                    if dist((pv[0], -pv[2]), q) < 8.0 {
+                        m.wall(pv, p3, 0.7, 1.0, tec[(pi / 2) % tec.len()], tec[(pi / 2) % tec.len()]);
+                        // debris fence posts behind
+                        let f = (q.0 + pp.0 * sgn * 1.5, q.1 + pp.1 * sgn * 1.5);
+                        let fp = w(f.0, f.1, cx.h(f.0, f.1) - b);
+                        if i % 4 == 0 { m.wall(fp, add(fp, mul(norm([d.0, 0.0, -d.1]), 0.12)), 0.12, 3.5, fence, fence); }
+                    }
+                }
+                prev = Some((p3, i));
+            }
+        }
+    }
+    cx.log.push("generated TecPro barriers + debris fence".into());
+}
+
+// ---------------------------------------------------------------- buildings
+
+fn parse_h(s: &str) -> Option<f64> { s.trim().trim_end_matches('m').trim().replace(',', ".").parse().ok() }
+
+fn ccw(r: &[P2]) -> Vec<P2> {
+    let mut v: Vec<P2> = r.to_vec();
+    if v.len() > 1 && v.first() == v.last() { v.pop(); }
+    if signed_area(&v) < 0.0 { v.reverse(); }
+    v
+}
+
+fn triangulate(outer: &[P2], holes: &[Vec<P2>]) -> (Vec<P2>, Vec<usize>) {
+    let mut pts: Vec<P2> = outer.to_vec();
+    let mut flat: Vec<f64> = outer.iter().flat_map(|p| [p.0, p.1]).collect();
+    let mut hi = vec![];
+    for h in holes { hi.push(pts.len()); for p in h { pts.push(*p); flat.push(p.0); flat.push(p.1); } }
+    let idx = earcutr::earcut(&flat, &hi, 2).unwrap_or_default();
+    (pts, idx)
+}
+
+fn sample_in(r: &[P2], max: usize) -> Vec<P2> {
+    let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for p in r { x0 = x0.min(p.0); y0 = y0.min(p.1); x1 = x1.max(p.0); y1 = y1.max(p.1); }
+    let area = (x1 - x0) * (y1 - y0);
+    let step = (area / max as f64).sqrt().max(1.5);
+    let mut out = vec![];
+    let mut y = y0 + step / 2.0;
+    while y < y1 { let mut x = x0 + step / 2.0; while x < x1 { if point_in_poly((x, y), r) { out.push((x, y)); } x += step; } y += step; }
+    if out.is_empty() { out.push(centroid(r)); }
+    out
+}
+
+pub fn area_color(cx: &Ctx, r: &[P2]) -> [f32; 3] {
+    let pts = sample_in(r, 80);
+    let mut acc = [0f32; 3];
+    for p in &pts { let c = cx.sat(p.0, p.1, 1.0); for k in 0..3 { acc[k] += c[k]; } }
+    let n = pts.len() as f32;
+    [acc[0] / n, acc[1] / n, acc[2] / n]
+}
+
+fn is_grandstand(a: &Area) -> bool {
+    if a.tag("building") == Some("grandstand") || a.tag("amenity") == Some("grandstand") || a.tag("leisure") == Some("grandstand") { return true; }
+    let n = a.tag("name").unwrap_or("").to_lowercase();
+    n.contains("grandstand") || n.contains("tribun") || n.contains("tribün") || n.contains("stand ") || n.ends_with(" stand") || n.contains("gradinata") || n.contains("graderia") || n.contains("arquibancada")
+}
+
+pub fn buildings(cx: &mut Ctx, m: &mut Mesh, gs: &mut Mesh) {
+    let c = &cx.cfg.colors;
+    let seat = hex(&c.grandstand_seat); let sroof = hex(&c.grandstand_roof);
+    let pitc = hex(&c.pit_building); let pitr = hex(&c.pit_roof);
+    let b = cx.base;
+    let skip: HashSet<i64> = cx.cfg.build.skip_way_ids.iter().copied().collect();
+    let mut areas: Vec<&Area> = cx.osm.areas.iter().filter(|a| a.tags.contains_key("building") && !skip.contains(&a.id)).collect();
+    areas.sort_by_key(|a| a.id);
+    let mut count = 0; let mut stands = 0;
+    for a in areas {
+        let kind = a.tag("building").unwrap_or("yes");
+        for (ri, ring) in a.outer.iter().enumerate() {
+            let r = ccw(ring);
+            if r.len() < 3 { continue; }
+            let cen = centroid(&r);
+            if !cx.inside(cen) { continue; }
+            let area = signed_area(&r);
+            if area < 6.0 { continue; }
+            let levels = a.tag("building:levels").and_then(parse_h);
+            let mut h = a.tag("height").and_then(parse_h).or(levels.map(|l| l * 3.3 + 1.0)).unwrap_or(match kind {
+                "grandstand" => 12.0, "garage" | "garages" | "shed" | "hut" | "kiosk" | "toilets" => 3.2, "roof" | "carport" => 5.0,
+                "house" | "detached" | "residential" | "semidetached_house" | "terrace" | "bungalow" => 7.0,
+                "industrial" | "warehouse" | "commercial" | "retail" | "hangar" => 10.0, "apartments" | "hotel" | "office" => 16.0,
+                _ => 7.5,
+            });
+            h = h.clamp(2.5, 400.0);
+            let min_h = a.tag("min_height").and_then(parse_h).unwrap_or(0.0);
+            let near_pit = cx.tracks.iter().filter(|t| t.pit).any(|t| t.p.iter().step_by(5).any(|q| dist(*q, cen) < 60.0 + (area.sqrt() / 2.0)));
+            let roof_sat = stylize(area_color(cx, &r), 1.05, 1.08);
+            let roof = a.tag("roof:colour").or(a.tag("building:roof:colour")).and_then(any_color).unwrap_or(if near_pit { mix(pitr, roof_sat, 0.3) } else { roof_sat });
+            let wall = a.tag("building:colour").and_then(any_color).unwrap_or(if near_pit { pitc } else { mix(roof_sat, [0.86, 0.84, 0.80], 0.7) });
+            let ground = r.iter().map(|p| cx.h(p.0, p.1)).fold(f64::MAX, f64::min) - b;
+            let holes: Vec<Vec<P2>> = if ri == 0 { a.inner.iter().map(|h| ccw(h)).collect() } else { vec![] };
+            if is_grandstand(a) {
+                stands += 1;
+                grandstand(cx, gs, &r, ground, h, seat, sroof, wall);
+                continue;
+            }
+            count += 1;
+            let roof_only = kind == "roof" || kind == "carport" || a.tag("layer").map(|l| l.starts_with('-')).unwrap_or(false) && false;
+            let bot = ground + min_h; let top = ground + h;
+            let bot = if roof_only { top - 0.6 } else { bot };
+            for i in 0..r.len() {
+                let (p, q) = (r[i], r[(i + 1) % r.len()]);
+                let out = w(q.1 - p.1, -(q.0 - p.0), 0.0);
+                m.quad(w(p.0, p.1, bot), w(q.0, q.1, bot), w(q.0, q.1, top), w(p.0, p.1, top), out, wall);
+            }
+            let (pts, idx) = triangulate(&r, &holes);
+            for t in idx.chunks(3) { if t.len() == 3 {
+                let (a1, b1, c1) = (pts[t[0]], pts[t[1]], pts[t[2]]);
+                m.tri(w(a1.0, a1.1, top), w(b1.0, b1.1, top), w(c1.0, c1.1, top), [0.0, 1.0, 0.0], roof);
+            } }
+            if roof_only {
+                // support posts
+                for p in r.iter().step_by((r.len() / 4).max(1)) { m.block(w(p.0, p.1, ground), 0.0, 0.3, 0.3, top - ground, wall, wall); }
+            }
+            cx.buildings.push(r.clone());
+        }
+    }
+    cx.log.push(format!("buildings: {count}, grandstands: {stands}"));
+}
+
+/// A grandstand: seating deck that rises away from the track, plus a light roof canopy.
+fn grandstand(cx: &Ctx, m: &mut Mesh, r: &[P2], ground: f64, h: f64, seat: [f32; 3], roofc: [f32; 3], wall: [f32; 3]) {
+    // front edge = edge closest to the track
+    let n = r.len();
+    let mut best = (f64::MAX, 0);
+    for i in 0..n { let mid = ((r[i].0 + r[(i + 1) % n].0) / 2.0, (r[i].1 + r[(i + 1) % n].1) / 2.0); let d = cx.track_dist(mid); if d < best.0 { best = (d, i); } }
+    let (fa, fb) = (r[best.1], r[(best.1 + 1) % n]);
+    let (dx, dy) = (fb.0 - fa.0, fb.1 - fa.1); let l = (dx * dx + dy * dy).sqrt().max(1e-6);
+    let inward = (-dy / l, dx / l); // CCW ring: interior is to the left
+    let depth = r.iter().map(|p| (p.0 - fa.0) * inward.0 + (p.1 - fa.1) * inward.1).fold(0.0, f64::max).max(1.0);
+    let lo = 1.5; let hi = h.max(5.0);
+    let top_h = |p: P2| ground + lo + (hi - lo) * (((p.0 - fa.0) * inward.0 + (p.1 - fa.1) * inward.1) / depth).clamp(0.0, 1.0);
+    for i in 0..n {
+        let (p, q) = (r[i], r[(i + 1) % n]);
+        let out = w(q.1 - p.1, -(q.0 - p.0), 0.0);
+        m.quad(w(p.0, p.1, ground), w(q.0, q.1, ground), w(q.0, q.1, top_h(q)), w(p.0, p.1, top_h(p)), out, wall);
+    }
+    // stepped seating: rows parallel to the front edge, alternating shades
+    let rows = ((depth / 1.0).round() as usize).clamp(2, 60);
+    let (pts, idx) = triangulate(r, &[]);
+    let dark = scale(seat, 0.8);
+    for t in idx.chunks(3) { if t.len() == 3 {
+        let (a, b, c) = (pts[t[0]], pts[t[1]], pts[t[2]]);
+        let cen = ((a.0 + b.0 + c.0) / 3.0, (a.1 + b.1 + c.1) / 3.0);
+        let row = (((cen.0 - fa.0) * inward.0 + (cen.1 - fa.1) * inward.1) / depth * rows as f64) as usize;
+        let col = if row % 2 == 0 { seat } else { dark };
+        m.tri(w(a.0, a.1, top_h(a)), w(b.0, b.1, top_h(b)), w(c.0, c.1, top_h(c)), [0.0, 1.0, 0.0], col);
+    } }
+    // roof canopy over the back 75 %
+    if signed_area(r) > 200.0 {
+        let rh = ground + hi + 4.0;
+        let roof_pts: Vec<P2> = r.iter().map(|p| { let d = (p.0 - fa.0) * inward.0 + (p.1 - fa.1) * inward.1; if d < depth * 0.25 { (p.0 + inward.0 * (depth * 0.25 - d), p.1 + inward.1 * (depth * 0.25 - d)) } else { *p } }).collect();
+        let (pts, idx) = triangulate(&roof_pts, &[]);
+        for t in idx.chunks(3) { if t.len() == 3 {
+            let (a, b, c) = (pts[t[0]], pts[t[1]], pts[t[2]]);
+            m.tri(w(a.0, a.1, rh), w(b.0, b.1, rh), w(c.0, c.1, rh), [0.0, 1.0, 0.0], roofc);
+            m.tri(w(a.0, a.1, rh - 0.05), w(b.0, b.1, rh - 0.05), w(c.0, c.1, rh - 0.05), [0.0, -1.0, 0.0], scale(roofc, 0.7));
+        } }
+        // columns along the back
+        for p in r.iter() { let d = (p.0 - fa.0) * inward.0 + (p.1 - fa.1) * inward.1; if d > depth * 0.8 { m.block(w(p.0, p.1, top_h(*p) - 0.2), 0.0, 0.35, 0.35, rh - top_h(*p) + 0.2, wall, wall); } }
+    }
+}
+
+// ---------------------------------------------------------------- vegetation
+
+pub fn trees(cx: &mut Ctx, m: &mut Mesh) {
+    let cfg = cx.cfg;
+    let lat = cx.proj.lat0.abs();
+    let style = cfg.build.tree_style.as_str();
+    let mut rng = Rng::new(42);
+    let mut spots: Vec<(P2, f64)> = vec![]; // position, size factor
+    let mut forest_area = 0.0;
+    let forests: Vec<&Area> = cx.osm.areas.iter().filter(|a| matches!(a.tag("natural"), Some("wood") | Some("scrub") | Some("tree_row")) || matches!(a.tag("landuse"), Some("forest") | Some("orchard"))).collect();
+    for f in &forests { for r in &f.outer { forest_area += signed_area(r).abs(); } }
+    let spacing = cfg.build.tree_spacing.max((forest_area / cfg.build.max_trees as f64).sqrt());
+    for f in &forests {
+        let scrub = f.tag("natural") == Some("scrub");
+        let sp = if scrub { spacing * 1.6 } else if f.tag("landuse") == Some("orchard") { spacing * 1.3 } else { spacing };
+        for r in &f.outer {
+            let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+            for p in r { x0 = x0.min(p.0); y0 = y0.min(p.1); x1 = x1.max(p.0); y1 = y1.max(p.1); }
+            x0 = x0.max(cx.ext.0); y0 = y0.max(cx.ext.1); x1 = x1.min(cx.ext.2); y1 = y1.min(cx.ext.3);
+            let mut y = y0; while y < y1 { let mut x = x0; while x < x1 {
+                let q = (x + rng.range(-0.4, 0.4) * sp, y + rng.range(-0.4, 0.4) * sp);
+                if point_in_poly(q, r) && !f.inner.iter().any(|h| point_in_poly(q, h)) { spots.push((q, if scrub { 0.4 } else { 1.0 })); }
+                x += sp; } y += sp; }
+        }
+    }
+    for n in &cx.osm.nodes { if n.tags.get("natural").map(|s| s == "tree").unwrap_or(false) { spots.push((n.p, 0.9)); } }
+    for wy in cx.osm.ways.values() { if wy.tag("natural") == Some("tree_row") { for q in resample(&wy.pts, 7.0) { spots.push((q, 0.9)); } } }
+    let trunk = hex("#6e4a33");
+    let mut n = 0;
+    let forest_col = { // mean canopy colour from imagery
+        let mut acc = [0f32; 3]; let mut k = 0.0;
+        for (q, _) in spots.iter().step_by(7).take(400) { let c = cx.sat(q.0, q.1, 2.0); for i in 0..3 { acc[i] += c[i]; } k += 1.0; }
+        if k > 0.0 { [acc[0] / k, acc[1] / k, acc[2] / k] } else { [0.2, 0.35, 0.18] }
+    };
+    let forest_col = stylize(forest_col, 1.25, 1.15);
+    for (q, sz) in spots {
+        if n >= cfg.build.max_trees { break; }
+        if !cx.inside(q) || cx.track_dist(q) < 6.0 { continue; }
+        if cx.buildings.iter().any(|r| point_in_poly(q, r)) { continue; }
+        let mut col = stylize(cx.sat(q.0, q.1, 1.5), 1.25, 1.15);
+        if col[1] < col[0] * 0.95 || col[1] < col[2] * 0.9 || col[1] < 0.12 { col = forest_col; }
+        let col = scale(mix(col, forest_col, 0.5), rng.range(0.88, 1.1) as f32);
+        let hgt = rng.range(9.0, 17.0) * sz;
+        let roll = rng.f();
+        let kind = match style {
+            "conifer" => 0, "broadleaf" => 1, "palm" => 2,
+            _ => if lat < 27.0 { if roll < 0.5 { 2 } else { 1 } } else if lat < 42.0 { if roll < 0.2 { 0 } else { 1 } } else if roll < 0.6 { 0 } else { 1 },
+        };
+        let g = cx.h(q.0, q.1) - cx.base;
+        tree(m, w(q.0, q.1, g), hgt, kind, col, trunk, rng.f() * 6.28);
+        n += 1;
+    }
+    cx.log.push(format!("trees: {n} (spacing {:.1} m)", spacing));
+}
+
+pub fn tree(m: &mut Mesh, p: V3, h: f64, kind: u8, col: [f32; 3], trunk: [f32; 3], rot: f64) {
+    let sides = 6;
+    match kind {
+        0 => { // conifer: one tall cone
+            m.block(p, rot, 0.45, 0.45, h * 0.3, trunk, trunk);
+            let r = h * 0.24; let base = add(p, [0.0, h * 0.18, 0.0]); let apex = add(p, [0.0, h, 0.0]);
+            let ring: Vec<V3> = (0..sides).map(|i| { let a = rot + i as f64 / sides as f64 * 6.283; add(base, [a.cos() * r, 0.0, a.sin() * r]) }).collect();
+            for i in 0..sides { let (a, b) = (ring[i], ring[(i + 1) % sides]); let mid = mul(add(a, b), 0.5); m.tri(a, b, apex, norm(sub(mid, add(base, [0.0, -h * 0.3, 0.0]))), col); m.tri(a, b, base, [0.0, -1.0, 0.0], scale(col, 0.7)); }
+        }
+        1 => { // broadleaf: faceted blob
+            m.block(p, rot, 0.5, 0.5, h * 0.45, trunk, trunk);
+            let r = h * 0.3; let c = add(p, [0.0, h * 0.62, 0.0]);
+            let top = add(c, [0.0, r * 1.05, 0.0]); let bot = add(c, [0.0, -r * 0.75, 0.0]);
+            let ring: Vec<V3> = (0..sides).map(|i| { let a = rot + i as f64 / sides as f64 * 6.283; add(c, [a.cos() * r, 0.0, a.sin() * r]) }).collect();
+            for i in 0..sides { let (a, b) = (ring[i], ring[(i + 1) % sides]); let mid = mul(add(a, b), 0.5);
+                m.tri(a, b, top, norm(add(sub(mid, c), [0.0, r * 0.6, 0.0])), col); m.tri(a, b, bot, norm(add(sub(mid, c), [0.0, -r * 0.6, 0.0])), scale(col, 0.8)); }
+        }
+        _ => { // palm
+            m.block(p, rot, 0.4, 0.4, h * 0.85, trunk, trunk);
+            let top = add(p, [0.0, h * 0.85, 0.0]);
+            for i in 0..6 {
+                let a = rot + i as f64 / 6.0 * 6.283; let d = [a.cos(), 0.0, a.sin()];
+                let tip = add(add(top, mul(d, h * 0.38)), [0.0, -h * 0.18, 0.0]);
+                let side = mul([-d[2], 0.0, d[0]], h * 0.08);
+                let mid = add(add(top, mul(d, h * 0.18)), [0.0, h * 0.04, 0.0]);
+                m.tri(top, add(mid, side), tip, [0.0, 1.0, 0.0], col); m.tri(top, sub(mid, side), tip, [0.0, 1.0, 0.0], col);
+                m.tri(top, add(mid, side), tip, [0.0, -1.0, 0.0], scale(col, 0.7)); m.tri(top, sub(mid, side), tip, [0.0, -1.0, 0.0], scale(col, 0.7));
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- water, roads, parking
+
+pub fn water_areas(cx: &Ctx) -> Vec<(Vec<P2>, Vec<Vec<P2>>)> {
+    cx.osm.areas.iter().filter(|a| a.tag("natural") == Some("water") || a.tags.contains_key("water") || matches!(a.tag("landuse"), Some("reservoir") | Some("basin"))
+        || matches!(a.tag("waterway"), Some("riverbank") | Some("dock")) || a.tag("leisure") == Some("swimming_pool"))
+        .flat_map(|a| a.outer.iter().enumerate().map(|(i, r)| (ccw(r), if i == 0 { a.inner.iter().map(|h| ccw(h)).collect() } else { vec![] })).collect::<Vec<_>>()).collect()
+}
+
+/// Lower terrain under lakes so the water surface stays visible; returns water levels.
+pub fn carve_water(cx: &mut Ctx) -> Vec<f64> {
+    let ws = water_areas(cx);
+    let mut levels = vec![];
+    for (r, holes) in &ws {
+        let mut hs: Vec<f64> = resample(r, 6.0).iter().map(|p| cx.hf.sample(p.0, p.1)).collect();
+        hs.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let lvl = hs.get(hs.len() / 8).copied().unwrap_or(0.0);
+        levels.push(lvl);
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for p in r { x0 = x0.min(p.0); y0 = y0.min(p.1); x1 = x1.max(p.0); y1 = y1.max(p.1); }
+        let hf = &mut cx.hf;
+        let i0 = ((x0 - hf.x0) / hf.res).floor().max(0.0) as usize; let i1 = (((x1 - hf.x0) / hf.res).ceil().max(0.0) as usize).min(hf.nx - 1);
+        let j0 = ((y0 - hf.n0) / hf.res).floor().max(0.0) as usize; let j1 = (((y1 - hf.n0) / hf.res).ceil().max(0.0) as usize).min(hf.ny - 1);
+        for j in j0..=j1 { for i in i0..=i1 {
+            let p = (hf.x0 + i as f64 * hf.res, hf.n0 + j as f64 * hf.res);
+            if point_in_poly(p, r) && !holes.iter().any(|h| point_in_poly(p, h)) { let k = j * hf.nx + i; hf.h[k] = hf.h[k].min((lvl - 1.2) as f32); }
+        } }
+    }
+    levels
+}
+
+pub fn water(cx: &Ctx, m: &mut Mesh, levels: &[f64]) {
+    let ws = water_areas(cx);
+    for ((r, holes), lvl) in ws.iter().zip(levels) {
+        let col = stylize(area_color(cx, r), 1.2, 1.12);
+        let col = if col[2] < col[0] { hex(&cx.cfg.colors.water) } else { col };
+        let (pts, idx) = triangulate(r, holes);
+        let y = lvl - cx.base - 0.3;
+        for t in idx.chunks(3) { if t.len() == 3 { let (a, b, c) = (pts[t[0]], pts[t[1]], pts[t[2]]); m.tri(w(a.0, a.1, y), w(b.0, b.1, y), w(c.0, c.1, y), [0.0, 1.0, 0.0], col); } }
+    }
+    // sea
+    if cx.osm.ways.values().any(|w| w.tag("natural") == Some("coastline")) {
+        let y = 0.0 - cx.base + 0.2;
+        let (x0, n0, x1, n1) = cx.ext;
+        let mut acc = [0f32; 3]; let mut k = 0.0;
+        let mut yy = n0; while yy < n1 { let mut xx = x0; while xx < x1 { if cx.hf.sample(xx, yy) < -1.0 { let c = cx.sat(xx, yy, 3.0); for i in 0..3 { acc[i] += c[i]; } k += 1.0; } xx += 40.0; } yy += 40.0; }
+        let col = if k > 5.0 { stylize([acc[0] / k, acc[1] / k, acc[2] / k], 1.35, 1.3) } else { hex(&cx.cfg.colors.water) };
+        m.up_quad(w(x0, n0, y), w(x1, n0, y), w(x1, n1, y), w(x0, n1, y), col);
+    }
+}
+
+pub fn roads(cx: &Ctx, m: &mut Mesh) {
+    let lap: HashSet<i64> = cx.cfg.raceway_way_ids.iter().chain(cx.cfg.pit_lane_way_ids.iter()).copied().collect();
+    let mut ways: Vec<&Way> = cx.osm.ways.values().filter(|w| w.tags.contains_key("highway") && !lap.contains(&w.id)).collect();
+    ways.sort_by_key(|w| w.id);
+    for wy in ways {
+        let hw = wy.tag("highway").unwrap();
+        if hw == "raceway" { continue; }
+        if wy.tag("tunnel").map(|t| t != "no").unwrap_or(false) || wy.tag("area") == Some("yes") { continue; }
+        let width = match hw {
+            "motorway" => 14.0, "trunk" => 12.0, "primary" => 10.0, "secondary" => 9.0, "tertiary" => 8.0,
+            "residential" | "unclassified" => 6.5, "living_street" => 5.0, "service" => 4.5, "pedestrian" => 5.0,
+            h if h.ends_with("_link") => 6.0, "track" => 3.0, "footway" | "path" | "cycleway" | "bridleway" | "steps" => 2.0,
+            _ => continue,
+        } * wy.tag("lanes").and_then(|l| l.parse::<f64>().ok()).map(|l| (l / 2.0).clamp(1.0, 2.5)).unwrap_or(1.0);
+        let pts = resample(&wy.pts, 4.0);
+        if pts.iter().all(|p| !cx.inside(*p)) { continue; }
+        let mut acc = [0f32; 3]; let mut k = 0.0f32;
+        for p in pts.iter().step_by(3) { if cx.inside(*p) { let c = cx.sat(p.0, p.1, 1.0); for i in 0..3 { acc[i] += c[i]; } k += 1.0; } }
+        let col = desat(stylize([acc[0] / k.max(1.0), acc[1] / k.max(1.0), acc[2] / k.max(1.0)], 1.0, 1.1), 0.4);
+        let bridge = wy.tag("bridge").map(|b| b != "no").unwrap_or(false);
+        let n = pts.len();
+        let (h0, h1) = (cx.h(pts[0].0, pts[0].1), cx.h(pts[n - 1].0, pts[n - 1].1));
+        let lift = if width < 3.0 { 0.06 } else { 0.1 };
+        for i in 0..n - 1 {
+            let (a, b) = (pts[i], pts[i + 1]);
+            if !cx.inside(a) || !cx.inside(b) { continue; }
+            if cx.track_dist(a) < -1.0 && cx.track_dist(b) < -1.0 && !bridge { continue; }
+            let d = (b.0 - a.0, b.1 - a.1); let l = (d.0 * d.0 + d.1 * d.1).sqrt().max(1e-9); let pp = (-d.1 / l * width / 2.0, d.0 / l * width / 2.0);
+            let ha = if bridge { (h0 + (h1 - h0) * i as f64 / n as f64).max(cx.h(a.0, a.1)) } else { cx.h(a.0, a.1) } - cx.base + lift;
+            let hb = if bridge { (h0 + (h1 - h0) * (i + 1) as f64 / n as f64).max(cx.h(b.0, b.1)) } else { cx.h(b.0, b.1) } - cx.base + lift;
+            m.up_quad(w(a.0 - pp.0, a.1 - pp.1, ha), w(b.0 - pp.0, b.1 - pp.1, hb), w(b.0 + pp.0, b.1 + pp.1, hb), w(a.0 + pp.0, a.1 + pp.1, ha), col);
+        }
+    }
+}
+
+pub fn parking(cx: &mut Ctx, m: &mut Mesh, cars: &mut Mesh) {
+    let mut rng = Rng::new(7);
+    let palette = [("#f2f2f2", 26), ("#1c1c1e", 20), ("#7d8186", 17), ("#c0c3c7", 14), ("#1f4e9c", 9), ("#b3191f", 8), ("#3d5a3a", 2), ("#8a6d4b", 2), ("#e3b505", 2)];
+    let tot: i32 = palette.iter().map(|p| p.1).sum();
+    let mut ncars = 0;
+    let parks: Vec<Area> = cx.osm.areas.iter().filter(|a| a.tag("amenity") == Some("parking") && !matches!(a.tag("parking"), Some("multi-storey") | Some("underground"))).cloned().collect();
+    for a in parks {
+        for r in &a.outer {
+            let r = ccw(r);
+            if r.len() < 3 || !cx.inside(centroid(&r)) { continue; }
+            let col = desat(stylize(area_color(cx, &r), 1.0, 1.1), 0.5);
+            let (pts, idx) = triangulate(&r, &[]);
+            for t in idx.chunks(3) { if t.len() == 3 { let (p, q, s) = (pts[t[0]], pts[t[1]], pts[t[2]]);
+                m.tri(w(p.0, p.1, cx.h(p.0, p.1) - cx.base + 0.08), w(q.0, q.1, cx.h(q.0, q.1) - cx.base + 0.08), w(s.0, s.1, cx.h(s.0, s.1) - cx.base + 0.08), [0.0, 1.0, 0.0], col); } }
+            // cars, aligned with the longest edge
+            let area = signed_area(&r);
+            if area > 60000.0 || ncars >= cx.cfg.build.max_cars { continue; }
+            let mut best = (0.0, 0.0);
+            for i in 0..r.len() { let (p, q) = (r[i], r[(i + 1) % r.len()]); let l = dist(p, q); if l > best.0 { best = (l, (q.1 - p.1).atan2(q.0 - p.0)); } }
+            let ang = best.1; let (s, c) = ang.sin_cos();
+            let cen = centroid(&r);
+            let ext = r.iter().map(|p| dist(*p, cen)).fold(0.0, f64::max);
+            let mut v = -ext; let mut row = 0;
+            while v < ext {
+                let mut u = -ext;
+                while u < ext {
+                    let q = (cen.0 + u * c - v * s, cen.1 + u * s + v * c);
+                    if point_in_poly(q, &r) && rng.f() < 0.6 && cx.track_dist(q) > 4.0 && ncars < cx.cfg.build.max_cars {
+                        let mut pick = (rng.f() * tot as f64) as i32; let mut cc = palette[0].0;
+                        for (h, wgt) in palette { if pick < wgt { cc = h; break; } pick -= wgt; }
+                        let col = hex(cc);
+                        let g = cx.h(q.0, q.1) - cx.base + 0.08;
+                        cars.block(w(q.0, q.1, g), ang + std::f64::consts::FRAC_PI_2, 4.4, 1.8, 0.8, col, col);
+                        cars.block(w(q.0, q.1, g + 0.8), ang + std::f64::consts::FRAC_PI_2, 2.4, 1.6, 0.55, scale(col, 0.75), col);
+                        ncars += 1;
+                    }
+                    u += 2.6;
+                }
+                row += 1; v += if row % 2 == 0 { 7.0 } else { 5.2 };
+            }
+        }
+    }
+    cx.log.push(format!("parked cars: {ncars}"));
+}
+
+// ---------------------------------------------------------------- landmarks
+
+pub fn landmarks(cx: &Ctx, m: &mut Mesh) {
+    for l in &cx.cfg.build.landmarks {
+        let q = cx.proj.fwd(l.at[0], l.at[1]);
+        let g = cx.h(q.0, q.1) - cx.base;
+        let col = hex(&l.color); let col2 = l.color2.as_deref().map(hex).unwrap_or(scale(col, 0.85));
+        let [a, b, h] = l.size; let yaw = l.rotation_deg.to_radians();
+        let c = w(q.0, q.1, g);
+        match l.shape.as_str() {
+            "tower" => { m.block(c, yaw, a, b, h, col, col2); m.block(add(c, [0.0, h, 0.0]), yaw, a * 1.6, b * 1.6, h * 0.08, col2, col2); }
+            "cylinder" | "sphere" => {
+                let segs = 16; let rx = a / 2.0; let rz = b / 2.0;
+                if l.shape == "cylinder" {
+                    for i in 0..segs { let (t0, t1) = (i as f64 / segs as f64 * 6.283, (i + 1) as f64 / segs as f64 * 6.283);
+                        let p0 = add(c, [t0.cos() * rx, 0.0, t0.sin() * rz]); let p1 = add(c, [t1.cos() * rx, 0.0, t1.sin() * rz]);
+                        m.quad(p0, p1, add(p1, [0.0, h, 0.0]), add(p0, [0.0, h, 0.0]), [((t0 + t1) / 2.0).cos(), 0.0, ((t0 + t1) / 2.0).sin()], col);
+                        m.tri(add(c, [0.0, h, 0.0]), add(p0, [0.0, h, 0.0]), add(p1, [0.0, h, 0.0]), [0.0, 1.0, 0.0], col2); }
+                } else {
+                    let cen = add(c, [0.0, h / 2.0, 0.0]); let ry = h / 2.0; let st = 8;
+                    let pt = |i: usize, j: usize| { let th = i as f64 / segs as f64 * 6.283; let ph = j as f64 / st as f64 * 3.1416; add(cen, [ph.sin() * th.cos() * rx, -ph.cos() * ry, ph.sin() * th.sin() * rz]) };
+                    for i in 0..segs { for j in 0..st { let (p0, p1, p2, p3) = (pt(i, j), pt(i + 1, j), pt(i + 1, j + 1), pt(i, j + 1)); let mid = mul(add(p0, p2), 0.5);
+                        m.quad(p0, p1, p2, p3, sub(mid, cen), if j % 2 == 0 { col } else { col2 }); } }
+                }
+            }
+            "wheel" => {
+                let r = h / 2.0; let hub = add(c, [0.0, r + 2.0, 0.0]); let (s, co) = yaw.sin_cos(); let segs = 32;
+                for k in 0..2 { m.block(add(c, [co * (k as f64 - 0.5) * r * 0.9, 0.0, -s * (k as f64 - 0.5) * r * 0.9]), yaw, 1.0, 1.0, r + 2.0, col2, col2); }
+                for i in 0..segs { let t0 = i as f64 / segs as f64 * 6.283; let t1 = (i + 1) as f64 / segs as f64 * 6.283;
+                    let p0 = add(hub, [co * t0.cos() * r, t0.sin() * r, -s * t0.cos() * r]); let p1 = add(hub, [co * t1.cos() * r, t1.sin() * r, -s * t1.cos() * r]);
+                    m.wall(p0, p1, 0.8, 0.8, col, col);
+                    if i % 4 == 0 { m.wall(hub, p0, 0.25, 0.25, col2, col2); m.block(p0, yaw, 1.6, 2.2, 2.0, col2, col2); } }
+            }
+            _ => m.block(c, yaw, a, b, h, col, col2),
+        }
+    }
+}

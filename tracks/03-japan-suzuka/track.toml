@@ -1,0 +1,66 @@
+slug        = "japan-suzuka"
+name        = "Suzuka International Racing Course"
+grand_prix  = "Japanese Grand Prix"
+round       = 3
+country     = "Japan"
+city        = "Suzuka"
+layout_year = 2026
+length_km   = 5.807
+turns       = 18
+center      = [34.8437, 136.5327]
+# Whole circuit (track 34.8390-34.8484 N, 136.5219-136.5434 E) + pit/paddock, grandstands, Motopia + ~250 m
+bbox        = [34.8365, 136.5192, 34.8510, 136.5462]
+# Members of OSM circuit relation 284570 "Suzuka International Racing Course" (GP loop, ~5.813 km summed) + pit lane.
+# Excluded: alternative chicane/escape ways 183391653, 411291883, 411295346, 411296898,
+# South course 153525062, 183309794 (East-course link), Motopia rides/karts.
+raceway_way_ids = [
+  183391665, 183391643, 183391645, 183391644, 183391657, 183391636, 183391635,
+  183391628, 183391634, 183391629, 183391633, 183391631, 183391632, 183391630,
+  183391642, 411295349, 183391641, 183391656, 183391664, 183391655, 183391662,
+  183391658, 183391646, 183391659, 183391651, 411295347, 183391649, 183391647,
+  411295351, 183391648, 411295348, 175231434, 183391652, 183391660, 411289989,
+  183391637, 183391639, 183391638, 183391640, 183391661,
+  120917578,  # Pit Lane
+]
+start_finish = [34.8433, 136.5403]
+direction   = "clockwise"              # figure-of-eight; conventionally listed as clockwise (T1 is a right-hander)
+
+[sketchfab]                            # F1 2010 game track = post-2003/2009 layout (matches 2026 geometry)
+uid     = "3fb86f8c589748a9af81341db4ae8822"
+title   = "Suzuka"
+author  = "SidewalkNZ"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/3fb86f8c589748a9af81341db4ae8822"
+
+[colors]
+asphalt         = "#34363a"                # fresh dark asphalt: full resurface 2025 (East) / 2026 (West)
+kerb            = ["#d42a2a", "#ffffff"]   # classic red/white kerbs
+kerb_alt        = []                       # (T2 black/yellow 2023 "bee" kerbs were a one-off)
+runoff_paint    = []                       # run-off is mostly plain asphalt/grass/gravel; white & blue limit lines only
+gravel          = "#b8a888"                # pale grey-beige gravel traps
+grass           = "#4e8a35"
+barrier_armco   = "#c4c8cc"
+barrier_tecpro  = ["#1d4e9e", "#ffffff", "#d42a2a", "#111111"]  # blue/white belt-covered tyre walls, sponsor boards
+wall_concrete   = "#dcdad3"
+fence           = "#8f969c"
+grandstand_seat = "#2a5aa8"
+grandstand_roof = "#f2f2f0"                # white canopy over V2 / main grandstand
+pit_building    = "#eef0f2"
+pit_roof        = "#b9bec4"
+start_line      = "#ffffff"
+water           = "#4fa6c8"                # Motopia "Aqua Adventure" pools / small ponds only
+
+[notes]
+text = """
+Figure-of-eight: the West straight / 130R approach (OSM way 175231434, bridge=yes, layer=1) crosses OVER the
+Degner 2 -> hairpin link at ~34.8439, 136.5306 - model a road bridge with the lower track in an underpass (way 183391655 tagged covered=yes).
+Main straight runs NW->SE downhill-ish from the Hitachi Astemo chicane (T16-17, ~34.8459, 136.5352) to T1 (~34.8401, 136.5431).
+Pit building (350 m long, white, 3 storeys with hospitality) ~34.8439, 136.5392; VIP building ~34.8437, 136.5406; Control/leader tower ~34.8424, 136.5411.
+Grandstands: V1 34.8438,136.5403; V2 (covered upper part) 34.8447,136.5397; A1 (T1) 34.8422,136.5418; S 34.8459,136.5382;
+R 34.8464,136.5373; Q1/Q2 (chicane) 34.8464,136.5360; E (S-curves/Dunlop) 34.8444,136.5365; D1-D4 (S-curves) 34.8423,136.5374.
+Circuit Wheel Ferris wheel (big_wheel, ~50 m) in Motopia amusement park at ~34.8460, 136.5389, right behind the final chicane/main straight - iconic landmark.
+Motopia theme park ~34.8467, 136.5403 (rides, Rocky Coaster ~34.8465, 136.5427; Aqua Adventure pool ~34.8459, 136.5432).
+Suzuka Circuit Hotel ~34.8488, 136.5426; Honda Racing Gallery / Racing Theater ~34.8458, 136.5394.
+Spoon Curve (T13-14) far west ~34.8455, 136.5225; 130R (T15) ~34.8442, 136.5318; hilly terrain - track rises from T1 to the Dunlop curve and falls to Spoon.
+Surrounding: wooded hills and rice fields; no large water bodies.
+"""

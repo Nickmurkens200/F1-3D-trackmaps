@@ -1,0 +1,77 @@
+slug        = "las-vegas"
+name        = "Las Vegas Strip Circuit"
+grand_prix  = "Las Vegas Grand Prix"
+round       = 22
+country     = "United States"
+city        = "Las Vegas, Nevada (Paradise)"
+layout_year = 2026                     # unchanged since 2023
+length_km   = 6.201
+turns       = 17
+center      = [36.1168, -115.1666]
+# Area to model: whole circuit + ~250 m margin (south, west, north, east)
+bbox        = [36.1057, -115.1760, 36.1278, -115.1573]
+# OSM type=circuit relation 16696508 "Las Vegas Strip Circuit", lap ways in driving order
+# (forward/backward members; mostly public streets, only the pit-straight section is highway=raceway).
+# Closed loop, computed length 6.216 km.
+# Pit lane (not part of the lap): way 1223479152 (raceway=pitlane).
+# Excluded relation member with role "alternative": way 1364789153 (Sphere-section service road).
+raceway_way_ids = [
+  1456078477, 1456078476, 1223479151, 1456078475,                       # start -> T1-T3 -> T4 (pit straight / Grand Prix Plaza)
+  1224841829, 999044776, 999044779, 1016805774, 601671174, 601671136,  # Koval Lane northbound
+  1032613489, 1032789814, 847458816, 847458817, 601666023, 1030280930, 600520431,
+  14323635,                                                             # Westchester Drive (T5-T6)
+  1456078474, 1456078473, 1364789152,                                   # Sphere section (T7-T9)
+  1238536330, 601645722, 1454797801,                                    # Sands Avenue (transition)
+  601644239, 1456078472, 1101647963, 1101647964, 1101647965,            # Sands Avenue westbound (T10-T11)
+  1101647962, 1101647966, 1101647967, 1009061534,
+  1417454723,                                                           # Spring Mountain Road (T12)
+  1009061533, 601644233, 1071482657, 1071482658, 1071482659, 1071482660, # Las Vegas Blvd (Strip) southbound
+  1547082474, 1071482661, 1071482662, 600023001, 1071482663, 1043551491,
+  1059801988, 674621867, 423689767, 1486896083, 423686460, 1362569857,
+  1032776580, 421265955, 1043464439, 742140361, 1119837129, 1016480470,
+  1016480469, 1030067968, 423686234, 1036842429, 1033820973, 1436769040,
+  1030066598,
+  1030066599, 1381561592, 1030290852, 1456078471, 1030290854,           # Harmon Avenue eastbound (T14-T17)
+  1030290855, 281237566, 1030290856, 600519166, 435490976, 1436762463,
+  435490978, 601666019,
+  1456078478, 1456078470,                                               # T17 -> finish -> start
+]
+start_finish = [36.10928, -115.16188]  # OSM raceway=start node; finish line node at 36.10866, -115.16256
+direction   = "anticlockwise"
+
+[sketchfab]                            # no Las Vegas layout model found (searched 2026-12-01)
+uid     = ""
+title   = ""
+author  = ""
+license = ""
+url     = ""
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#2f3034"
+kerb            = ["#d0202a", "#ffffff"]   # red/white with playing-card suit symbols
+kerb_alt        = []
+runoff_paint    = ["#2f3034"]              # street circuit: hardly any painted run-off, plain asphalt
+gravel          = "#c9a77a"                # desert sand/gravel (Mojave), roadside verges
+grass           = "#6b7d3a"                # sparse irrigated landscaping, palms
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#e10600", "#ffffff", "#111111", "#c0c4c8"]  # F1 red, white, black sponsor boards, silver (Heineken Silver)
+wall_concrete   = "#d9d6cf"                # concrete jersey walls, mostly covered by sponsor boards / debris fence
+fence           = "#8a9096"
+grandstand_seat = "#2a2a2e"                # dark temporary scaffolding grandstands
+grandstand_roof = "#f2f2f2"
+pit_building    = "#f4f4f2"                # Grand Prix Plaza: white facade (OSM building:colour=white)
+pit_roof        = "#ff1e00"                # OSM roof:colour=#FF1E00 (F1 red)
+start_line      = "#ffffff"
+water           = "#4a8fb5"                # Bellagio fountains lake
+
+[notes]
+text = """Night street race on public roads; anticlockwise lap of 17 turns. Landmarks (approx lat, lon):
+Grand Prix Plaza permanent 4-storey pit/paddock building, white with red roof, east of Koval Ln north of Harmon Ave (36.1105, -115.1615);
+Sphere at The Venetian, 157 m wide / 112 m tall LED-covered dome, cars pass under its west side T7-T9 (36.1208, -115.1622);
+The Venetian / Palazzo (sandstone & cream, campanile) and Wynn / Encore (bronze-gold curved glass towers) near T10-T12 on Sands Ave / Las Vegas Blvd (36.1213, -115.1695 and 36.1265, -115.1655);
+Treasure Island (36.1247, -115.1721), The Mirage / Hard Rock site (36.1212, -115.1742), Caesars Palace (white/cream, 36.1162, -115.1745);
+Bellagio (cream towers) with fountains lake beside the Strip straight (36.1126, -115.1745), Paris Las Vegas with half-scale Eiffel Tower (36.1125, -115.1707);
+Cosmopolitan (36.1097, -115.1739), Planet Hollywood (36.1100, -115.1712), Harmon Ave T14-T16 (36.1082, -115.1725);
+High Roller observation wheel (LINQ) just east of the Strip (36.1176, -115.1683); elevated Las Vegas Monorail runs near the Koval Ln section (position not verified).
+Strip straight ~1.9 km, longest flat-out section."""

@@ -1,0 +1,55 @@
+slug        = "azerbaijan-baku"
+name        = "Baku City Circuit"
+grand_prix  = "Azerbaijan Grand Prix"
+round       = 16
+country     = "Azerbaijan"
+city        = "Baku"
+layout_year = 2026
+length_km   = 6.003
+turns       = 20
+center      = [40.3693, 49.8430]
+# Area to model: whole circuit + ~250 m margin, extended south/west for the Caspian seafront and Flame Towers
+bbox        = [40.3575, 49.8250, 40.3785, 49.8585]
+# relation = 11266687  (type=circuit "Baku City Circuit"), 50 lap ways in loop order + pit lane (last)
+raceway_way_ids = [
+  1069034735, 1558837058, 1413965638, 167173315, 290633714, 1415085014, 1415085013,
+  1548322894, 1548322893, 1548322892, 1548322891, 1558832738, 1558832742, 177431273,
+  182645384, 1558832740, 1558832741, 1558832743, 1415075090, 1415063178, 1415075088,
+  1415063177, 1570371147, 165695131, 1558829713, 1558829712, 25402777, 1168829202,
+  1329392228, 1168829203, 766787796, 179238852, 1555062568, 323377758, 131835265,
+  1558855505, 1558855504, 249018354, 822375070, 338326554, 500527621, 1050381555,
+  167173308, 1050381554, 476752810, 926192527, 1279858618, 476752809, 1558839567,
+  639403533,
+  1513267145,  # pit lane
+]
+start_finish = [40.3725853, 49.8529141]   # OSM "Start Line" node 13826310746 (finish line node 13826310747 at 40.3721915, 49.8517072)
+direction   = "anticlockwise"
+
+[sketchfab]                            # no downloadable Baku layout model found (searched 2026-12-01)
+uid     = ""
+title   = ""
+author  = ""
+license = ""
+url     = ""
+
+# Real-life colours (hex). Researched from current photos / official sources.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d22630", "#ffffff"]
+kerb_alt        = []
+runoff_paint    = []
+gravel          = "#c2a878"
+grass           = "#5d7f3a"
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#00b5e2", "#ef3340", "#509e2f", "#ffffff", "#111111"]  # Azerbaijan flag / "Land of Fire" dressed walls + sponsor boards
+wall_concrete   = "#dcd8cf"
+fence           = "#8f969c"
+grandstand_seat = "#1d5aa6"
+grandstand_roof = "#f2f2f2"
+pit_building    = "#f4f4f4"
+pit_roof        = "#d9d9d9"
+start_line      = "#ffffff"
+water           = "#3e7f99"
+
+[notes]
+text = """Street circuit, anticlockwise, 20 turns, 6.003 km; 2.2 km flat-out run (T16 to T1) along Neftchilar Avenue beside the seafront Baku Boulevard - longest full-throttle stretch in F1. Start/finish and temporary pit building on Neftchilar Avenue at Azadliq (Freedom) Square in front of Government House (~40.3735, 49.8525, sandstone #d8c39a). Castle section T8-T10: 7.6 m wide uphill squeeze past the 12th-century Old City (Icheri Sheher, UNESCO) walls, sandstone/limestone #c8a96e (~40.3665, 49.8340). Maiden Tower ~40.3661, 49.8372 (sandstone #c9ab78). Palace of the Shirvanshahs ~40.3667, 49.8335. Flame Towers on the hill above the track ~40.3594, 49.8264 (blue-glass #2f5d8a, LED flames at night #ff6a1a). Azerbaijan Carpet Museum (rolled-carpet building) on the boulevard ~40.3600, 49.8360. Baku Boulevard park strip: paving #d7cfc0, palms/greenery #4f7a35, Caspian Sea #3e7f99. Neoclassical Nobel-era buildings along Istiglaliyyat St / Philharmonic garden, beige stone #d9c7a2. Concrete walls everywhere with debris fencing; no gravel traps, tight escape roads only."""

@@ -14,6 +14,7 @@ bbox        = [-37.8565, 144.9592, -37.8355, 144.9815]
 # Lakeside Drive, Ross Gregory Drive) that are tagged highway=unclassified/tertiary/service,
 # NOT highway=raceway. These are the way members of OSM circuit relation 280443
 # ("Albert Park Circuit", type=circuit, highway=raceway). First id = pit lane (role pit_lane).
+pit_lane_way_ids = [28119448]
 raceway_way_ids = [
   28119448,
   987030977, 784076843, 784076839, 987030969, 1070446542, 784087846, 987030978,

@@ -1,0 +1,75 @@
+slug        = "abu-dhabi-yas-marina"
+name        = "Yas Marina Circuit"
+grand_prix  = "Abu Dhabi Grand Prix"
+round       = 24
+country     = "United Arab Emirates"
+city        = "Abu Dhabi (Yas Island)"
+layout_year = 2021                     # current layout (reprofiled 2021, unchanged through 2026)
+length_km   = 5.281                    # official; OSM closed loop of the ways below = 5.303 km
+turns       = 16
+center      = [24.4709, 54.6055]       # lat, lon (centre of the lap's bounding box)
+# Area to model: whole circuit + ~250 m margin (south, west, north, east).
+# North edge extended to 24.4880 so the Ferrari World red roof (~24.4837, 54.6073) is included.
+bbox        = [24.4605, 54.5990, 24.4880, 54.6120]
+# OSM circuit relation 11378665 "Yas Marina Circuit" (type=circuit), lap ways in driving order
+# (relation member order, oneway direction). Relation also lists pit-lane way 176695254 – excluded.
+# Pit lane (comment only): 176695254 (entry, alongside main straight) -> 176695255 (pit-exit tunnel,
+#   layer=-1) -> 176695253 (exit, rejoins after T2-T4 complex).
+# Excluded: 188337195 / 188337197 / 380408350 / 244294666 / 188861944 / 188861946 (old 2009-2020
+#   chicane/hairpin + short/alt layouts, "Grand Prix Corkscrew Circuit" rel 20123689),
+#   188471238 (old "Pit Lane" tagged way along marina), karting ways 1268324115/244292104/1268324116.
+raceway_way_ids = [
+  1255169703,   # back straight end -> T6/T7 -> marina section -> under W hotel
+  1255169704,   # covered=yes, passes under the W Abu Dhabi hotel bridge
+  168477013,    # final corners -> main straight -> T1 -> T2-T4
+  1469184731,   # north section -> T5 hairpin (2021) -> start of long back straight
+  1469184732,   # long back straight
+  188337196,    # bridge=yes, layer=1 – track crosses over pit-exit tunnel/access
+]
+start_finish = [24.4698, 54.6046]      # approx. mid main straight alongside pit lane (not tagged in OSM)
+direction   = "anticlockwise"
+
+[sketchfab]                            # newest downloadable current-layout model, reference only
+uid     = "c41b4e19912b4d79886bcd8d7d2536af"
+title   = "Yas Marina Circuit Abu Dhabi 2021 layout"
+author  = "Tyler_Dave"
+license = "CC Attribution"
+url     = "https://sketchfab.com/3d-models/c41b4e19912b4d79886bcd8d7d2536af"
+
+# Real-life colours (hex). Approximated from race photos / broadcast imagery – see source.md.
+[colors]
+asphalt         = "#3a3c40"
+kerb            = ["#d0202a", "#ffffff"]   # red/white kerbs
+kerb_alt        = ["#f2c500", "#111111"]   # yellow negative/"sausage" kerbs at 2021 corners
+runoff_paint    = ["#2f6fb5", "#8a8f96"]   # blue painted run-off with grey asphalt bands (uncertain)
+gravel          = "#d8c49a"                # desert-sand gravel traps
+grass           = "#5f8f3a"                # irrigated verges (sparse)
+barrier_armco   = "#c8ccd0"
+barrier_tecpro  = ["#d0202a", "#ffffff", "#1d3f8f", "#111111"]  # tecpro + Etihad/Aldar/F1 boards
+wall_concrete   = "#e2ddd2"
+fence           = "#9aa0a6"
+grandstand_seat = "#3a5fa8"                # mixed; blue/grey dominant (uncertain)
+grandstand_roof = "#f2f2f0"                # white tensile/wave canopies
+pit_building    = "#e9ecef"                # white/silver pit & paddock blocks
+pit_roof        = "#cfd3d6"
+start_line      = "#ffffff"
+water           = "#2f7f8c"                # turquoise marina / Gulf water
+
+[notes]
+text = """
+Anticlockwise, 16 turns (2021 reprofile: old T5-T6 chicane + T7 hairpin replaced by a single wider hairpin;
+marina section T11-T14 and hotel section T17-T20 opened up). Night race under floodlights (dusk start).
+Landmarks (approx lat, lon):
+- W Abu Dhabi - Yas Island hotel (24.4673, 54.6055): two towers linked by a bridge OVER the track; whole
+  building wrapped in a 217 m steel/glass grid-shell (diamond glass panels, white/silver by day, RGB LED at night).
+  Track passes underneath (OSM way 1255169704, covered=yes).
+- Yas Marina (water/yachts) west & south of the hotel section (~24.4655, 54.6075); Marina Grandstand (24.4646, 54.6051),
+  Marina Walk bridge (24.4679, 54.6048).
+- Pit-exit tunnel under the track (way 176695255, ~24.4703, 54.6077) – pit lane dives under T2 area.
+- Main Grandstand north of main straight (24.4703, 54.6056) with white wave canopy; West Grandstand (24.4685, 54.6015);
+  South Grandstand (24.4629, 54.6083).
+- Control tower / race control (24.4704, 54.6088 and 24.4711, 54.6087), Media Centre (24.4684, 54.6046).
+- Ferrari World Abu Dhabi (~24.4837, 54.6073), huge low red roof (Ferrari red) north of the circuit, inside bbox.
+- Yas KartZone (~24.4770, 54.6073) inside the infield north-east.
+- Surroundings: flat desert sand, palm landscaping, Yas Island roads; Etihad Arena / Yas Bay further south-west (outside bbox).
+"""
