@@ -5,3 +5,4 @@
 review/*.log
 review/*.err
 review/*/f1.json
+__pycache__/
