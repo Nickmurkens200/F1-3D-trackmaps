@@ -29,7 +29,7 @@ Review output per circuit: `review/<slug>/topdown.png`, `review/<slug>/elevation
 ## Status
 | # | Circuit | id | Status | Notes |
 |---|---|---|---|---|
-| 1 | Albert Park Circuit (Australian Grand Prix) | au-1953 | in review | |
+| 1 | Albert Park Circuit (Australian Grand Prix) | au-1953 | in review (waiting for owner) | see section below; restore point: commit 3c607c5 |
 | 2 | Shanghai International Circuit (Chinese Grand Prix) | cn-2004 | todo | |
 | 3 | Suzuka International Racing Course (Japanese Grand Prix) | jp-1962 | todo | |
 | 4 | Bahrain International Circuit (Bahrain Grand Prix) | bh-2002 | todo | |
@@ -87,6 +87,37 @@ Validation of what the app builds today (`review/<slug>/validation.json`). Layou
 
 Common to every circuit: a steel post every 6 m on both sides of the whole lap (1,100–2,300 per circuit), most of them not on a fence;
 generated walls ignore the pit lane; kerbs on both sides of every corner; no 3D pit lane.
+
+## 1. Albert Park (au-1953) – in review
+Restore point before changes: commit `3c607c5`.
+
+**Changed**
+- Track line (`web/index.html`, `TRACKS["au-1953"].p`): replaced the pre-2022 GPS trace by the current 2022+ layout (OSM lap ways, our
+  `tracks/01-australia-albert-park/track.toml`), fitted to the 2026 F1 car positions; lap 5,277.5 m (official 5,278 m); lap starts at the real
+  start/finish line (median of 543 F1 lap-start positions). Owner approved the layout change.
+- Heights (`web/lid/au-1953.json`): median car height of the 2026 qualifying + race positions every 2 m (≈130 samples per 2 m),
+  ±20 m median and ±15 m smoothing. Range 2.50 m, max grade 1.2 %, no steps or spikes, lap closes within 1.4 cm.
+- Kerbs (`TRACKS["au-1953"].kerbs`): 24 runs; inside of every corner + outside where the 2026 cars run within 2.5 m of the edge.
+- Pit lane (`TRACKS["au-1953"].pit`, `pitW` 5 m): OSM pit lane way 28119448; built as asphalt with lines; pit wall (existing wall material)
+  along ~316 m; generated barriers open on the pit side between pit entry (4,686 m) and pit exit (134 m).
+- Poles: posts only where a generated catch fence is built (1,762 → 1,486; lone posts 157 → 2).
+- OSM barrier pieces on the track surface (fence at 1,980 m) or within 1 m of the pit lane are left out.
+- Code changes in `web/index.html` only act on circuits that carry `pit`/`kerbs` data (now only Albert Park).
+
+**Sources**
+- F1 car positions: OpenF1 2026 Australian GP qualifying (session 11230) + race (11234), https://openf1.org
+- Layout: OpenStreetMap circuit relation 280443 (ODbL); 2022 changes: https://racingnews365.com/the-five-big-changes-made-to-albert-park-for-2022-australian-gp
+- Barriers: concrete walls along Lakeside Drive (https://en.wikipedia.org/wiki/Albert_Park_Circuit); Turn 6 TecPro/barrier move 2025
+  (https://speedcafe.com/australian-gp-confirms-albert-park-changes-to-avoid-turn-6-crash-repeat/)
+- LiDAR: Victoria's 1 m DEM / Greater Melbourne LiDAR 2017-18 are licensed, not open
+  (https://www.land.vic.gov.au/maps-and-spatial/spatial-data/vicmap-catalogue/vicmap-elevation/1m-dem) → not used.
+
+**Open / estimated**
+- No LiDAR; heights rest on F1 Z (relative accuracy ~0.1 m after averaging) and agree with the app's previous 2.6 m figure, but the
+  Sketchfab model (2018 layout) shows 5.0 m – a disagreement of up to 2.9 m.
+- 1,834–1,890 m (Turn 6, widened 2022): project centre line up to 9.8 m from the F1 racing line.
+- Barrier types/distances per section are still the app's generic semi-street rule (concrete wall + catch fence); no per-corner TecPro data.
+- Pit lane width 10 m is an estimate (F1 pit positions are 14.4 m from the track centre).
 
 ## Proposed order
 Calendar order, starting with Albert Park (already in review): Albert Park, Shanghai, Suzuka, Bahrain, Jeddah, Miami, Montreal, Monaco,

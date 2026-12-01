@@ -10,6 +10,10 @@ import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SKETCHFAB_DIRS = {"au-1953": ("01-australia-albert-park",), "cn-2004": ("02-china-shanghai",), "jp-1962": ("03-japan-suzuka",), "bh-2002": ("04-bahrain-sakhir",),
+    "ca-1978": ("06-canada-montreal",), "es-1991": ("08-spain-barcelona-catalunya",), "at-1969": ("09-austria-red-bull-ring",), "gb-1948": ("10-britain-silverstone",),
+    "be-1925": ("11-belgium-spa-francorchamps",), "hu-1986": ("12-hungary-hungaroring",), "nl-1948": ("13-netherlands-zandvoort",), "it-1922": ("14-italy-monza",),
+    "sg-2008": ("18-singapore-marina-bay",), "us-2012": ("19-usa-austin-cota",), "br-1940": ("21-brazil-interlagos",), "ae-2009": ("24-abu-dhabi-yas-marina",)}
 COL = {"wall": "#c0392b", "tecpro": "#2e6fd8", "fence": "#7f8c8d", "guard_rail": "#16a085", "jersey_barrier": "#d35400",
        "concrete": "#d35400", "retaining_wall": "#8e44ad", "tyres": "#111111", "safety_fence": "#16a085"}
 
@@ -60,7 +64,17 @@ def main(slug):
     lid = os.path.join(ROOT, "web", "lid", W["id"] + ".json")
     if os.path.exists(lid):
         L = np.array(json.load(open(lid)), dtype=float).reshape(-1, 3); lt = spatial.cKDTree(L[:, :2] / 4)
-        d, ii = lt.query(cl); v = L[ii, 2] / 10; v[d > 7] = np.nan; refs["Sketchfab reference model"] = v
+        d, ii = lt.query(cl); v = L[ii, 2] / 10; v[d > 7] = np.nan; refs["project height file (web/lid)"] = v
+    # Sketchfab reference model profile (our tracks/ folder), fitted onto this centre line by translation
+    import glob as _g
+    for tp in _g.glob(os.path.join(ROOT, "tracks", "*", "sketchfab-reference", "track-profile.json")):
+        folder = os.path.basename(os.path.dirname(os.path.dirname(tp)))
+        if folder not in SKETCHFAB_DIRS.get(W["id"], ()): continue
+        pr = np.array(json.load(open(tp))); q = np.c_[pr[:, 0], -pr[:, 1]]; off = cl.mean(0) - q.mean(0)
+        for _ in range(40):
+            dd, ii = ctree.query(q + off); kk = dd < np.percentile(dd, 70); off += np.median(cl[ii[kk]] - (q + off)[kk], axis=0)
+        qt = spatial.cKDTree(q + off); dd, ii = qt.query(cl); v = pr[ii, 2].astype(float); v[dd > 7] = np.nan
+        refs["Sketchfab reference model (%s)" % folder] = v
     f1prof = None
     if F1:
         T = np.array(F1["track"]); bins = np.round(T[:, 3] / ds).astype(int) % n
@@ -110,7 +124,11 @@ def main(slug):
             "fastest_laps_used": F1["fastest_laps"],
             "project_centreline_to_F1_racing_line_mean_m": round(float(dapp.mean()), 2), "p95_m": round(float(np.percentile(dapp, 95)), 2), "max_m": round(float(dapp.max()), 2),
             "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": sections,
-            "pit_lane": {"f1_samples": len(pit), "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"}}
+            "pit_lane": {"f1_samples": len(pit), "modelled_in_project": bool(W.get("pit"))}}
+        if W.get("pit"):
+            pd2, _ = spatial.cKDTree(np.array(W["pit"])).query(pit[:, :2]) if len(pit) else (np.zeros(0), None)
+            rep["layout"]["pit_lane"].update({"F1_pit_samples_to_project_pit_lane_median_m": round(float(np.median(pd2)), 2) if len(pd2) else None,
+                "share_of_F1_pit_samples_within_6m_pct": round(float((pd2 < 6).mean() * 100), 1) if len(pd2) else None})
 
     # ---------------- barriers
     segs = []  # (kind, polyline Nx2, origin)
@@ -119,7 +137,8 @@ def main(slug):
         segs.append((g_["kind"], np.c_[x[idx] + nx[idx] * g_["side"] * o, z[idx] + nz[idx] * g_["side"] * o], "generated"))
     for m in W["mapped"]:
         pts = np.array(m["pts"]).reshape(-1, 2); segs.append((m["kind"], pts, "OSM"))
-    pittree = spatial.cKDTree(pit[:, :2]) if len(pit) else None
+    pitsrc = np.array(W["pit"]) if W.get("pit") else (pit[:, :2] if len(pit) else np.zeros((0, 2)))
+    pittree = spatial.cKDTree(pitsrc) if len(pitsrc) else None
     cross_track, too_close, cross_pit = [], [], []
     for kind, pl, org in segs:
         if len(pl) < 2: continue
@@ -128,7 +147,7 @@ def main(slug):
         if (edge < -0.3).any(): cross_track.append([kind, org, round(float(s[ii[np.argmin(edge)]]), 0), round(float(edge.min()), 2)])
         elif (edge < 0.8).any() and kind != "fence": too_close.append([kind, org, round(float(s[ii[np.argmin(edge)]]), 0), round(float(edge.min()), 2)])
         if pittree is not None:
-            pdd, pii = pittree.query(dense); hit = pdd < 3.0
+            pdd, pii = pittree.query(dense); hit = pdd < (6.0 if W.get("pit") else 3.0)
             if hit.any() and (d[hit] > Wd + 0.5).any():   # crosses pit-lane samples away from the race track
                 k = np.argmin(pdd); cross_pit.append([kind, org, round(float(s[ii[k]]), 0)])
     barrier_pts = np.vstack([np.vstack([np.linspace(pl[k], pl[k + 1], max(2, int(np.hypot(*(pl[k + 1] - pl[k])) / 1) + 1)) for k in range(len(pl) - 1)]) for _, pl, _ in segs if len(pl) > 1 and _ != "fence"]) if segs else np.zeros((0, 2))
@@ -147,9 +166,10 @@ def main(slug):
     fig, ax = plt.subplots(figsize=(14, 14))
     for sgn in (1, -1):
         ax.plot(np.r_[x + nx * sgn * Wd, x[0] + nx[0] * sgn * Wd], np.r_[z + nz * sgn * Wd, z[0] + nz[0] * sgn * Wd], color="#333", lw=.8)
-    for a, b in W["kerbs"]:
+    for kb in W["kerbs"]:
+        a, b = kb[0], kb[1]; sides = [kb[2]] if len(kb) > 2 and kb[2] else (1, -1)
         idx = np.arange(a, b + 1) % n
-        for sgn in (1, -1): ax.plot(x[idx] + nx[idx] * sgn * (Wd + .7), z[idx] + nz[idx] * sgn * (Wd + .7), color="#e74c3c", lw=2.2, alpha=.8)
+        for sgn in sides: ax.plot(x[idx] + nx[idx] * sgn * (Wd + .7), z[idx] + nz[idx] * sgn * (Wd + .7), color="#e74c3c", lw=2.2, alpha=.8)
     if F1: RL = np.array(F1["racing_line"]); ax.scatter(RL[:, 0], RL[:, 1], s=.6, color="#3498db", label="F1 car positions (fastest qualifying laps)")
     for r in W.get("raceway", []): r = np.array(r).reshape(-1, 2); ax.plot(r[:, 0], r[:, 1], color="#2ecc71", lw=.7, alpha=.8)
     if len(pit): ax.scatter(pit[::3, 0], pit[::3, 1], s=.6, color="#f39c12", label="F1 pit-lane / pit-area positions")
@@ -158,6 +178,8 @@ def main(slug):
     for kind, pl, org in segs:
         lab = f"{kind} ({org})"; ax.plot(pl[:, 0], pl[:, 1], color=COL.get(kind, "#9b59b6"), lw=1.3 if org == "generated" else 2, ls="-" if org == "generated" else "--", label=None if lab in seen else lab); seen.add(lab)
     if len(posts): ax.scatter(posts[:, 0], posts[:, 1], s=.8, color="k", label="posts / poles")
+    if W.get("pit"): Pp = np.array(W["pit"]); ax.plot(Pp[:, 0], Pp[:, 1], color="#e67e22", lw=3, alpha=.6, label="project pit lane")
+    for wseg in W.get("pitwall", []) or []: ax.plot([wseg[0], wseg[2]], [wseg[1], wseg[3]], color="#c0392b", lw=2.5)
     if W["lights"]: L_ = np.array(W["lights"]); ax.scatter(L_[:, 0], L_[:, 1], s=6, color="#f1c40f", marker="^", label="floodlight poles")
     ax.plot(x[0], z[0], "g*", ms=16, label="start/finish (lap start)")
     if W["island"]: I = np.array(W["island"]).reshape(-1, 2); ax.plot(np.r_[I[:, 0], I[0, 0]], np.r_[I[:, 1], I[0, 1]], color="#8d6e63", lw=1, label="island edge")
