@@ -17,6 +17,10 @@ pub struct Ctx<'a> {
     pub hash: HashMap<(i64, i64), Vec<(P2, f64)>>, // track sample -> half width
     pub buildings: Vec<Vec<P2>>,
     pub log: Vec<String>,
+    /// track height profile measured from the reference model: (x, n) -> height
+    pub ref_prof: Vec<(P2, f64)>,
+    pub sea: Option<f64>,
+    pub lu: Vec<u8>,
 }
 
 #[derive(Clone)]
@@ -60,6 +64,76 @@ pub fn stylize(c: [f32; 3], sat: f32, bright: f32) -> [f32; 3] {
     [ (s[0] * bright).clamp(0.0, 1.0), (s[1] * bright).clamp(0.0, 1.0), (s[2] * bright).clamp(0.0, 1.0) ]
 }
 fn desat(c: [f32; 3], k: f32) -> [f32; 3] { stylize(c, k, 1.0) }
+
+// ---------------------------------------------------------------- ground classes
+pub const GRASS: u8 = 0; pub const LGRASS: u8 = 1; pub const FOREST: u8 = 2; pub const GRAVEL: u8 = 3; pub const SAND: u8 = 4;
+pub const PAVED: u8 = 5; pub const ASPHALT: u8 = 6; pub const CONCRETE: u8 = 7; pub const WATER: u8 = 8; pub const FIELD: u8 = 9;
+
+/// Decide what a spot of ground *is* from its measured colour. Only the class is kept, never the photo colour.
+pub fn classify(c: [f32; 3]) -> u8 {
+    let (r, g, b) = (c[0], c[1], c[2]);
+    let lum = (r + g + b) / 3.0;
+    let sat = r.max(g).max(b) - r.min(g).min(b);
+    if b > g + 0.02 && b > r + 0.05 && lum < 0.5 { return WATER; }
+    if g >= r * 0.98 && g >= b * 1.04 && sat > 0.035 {
+        return if lum < 0.2 { FOREST } else if lum > 0.42 { LGRASS } else { GRASS };
+    }
+    if r > g + 0.025 && r > b + 0.1 && sat > 0.1 { return if lum > 0.5 { SAND } else { GRAVEL }; }
+    if g > b + 0.03 && r > b + 0.03 { return LGRASS; } // dry / yellowish grass
+    if lum > 0.66 { CONCRETE } else if lum > 0.36 { PAVED } else if lum < 0.16 && g >= r { FOREST } else { ASPHALT }
+}
+
+/// The clean, realistic colour of each class (track-specific where researched).
+pub fn class_palette(cfg: &Config) -> [[f32; 3]; 10] {
+    let grass = hex(&cfg.colors.grass);
+    [grass, mix(grass, [0.80, 0.84, 0.55], 0.28), scale(grass, 0.72), hex(&cfg.colors.gravel), hex("#dcc8a0"),
+     hex("#b4b4ae"), scale(hex(&cfg.colors.asphalt), 1.25), hex("#d4d2cc"), hex(&cfg.colors.water), hex("#c7b98a")]
+}
+
+/// OSM land-use override raster on the heightfield grid: 0 none, 1 water, 2 forest, 3 sand, 4 farmland, 5 grass, 6 parking
+pub fn landuse_raster(cx: &Ctx) -> Vec<u8> {
+    let hf = &cx.hf;
+    let mut r = vec![0u8; hf.h.len()];
+    let mut list: Vec<(u8, &Area)> = vec![];
+    for a in &cx.osm.areas {
+        let code = match (a.tag("natural"), a.tag("landuse"), a.tag("leisure"), a.tag("amenity")) {
+            (Some("water"), _, _, _) | (_, Some("reservoir") | Some("basin"), _, _) => 1,
+            (Some("wood"), _, _, _) | (_, Some("forest"), _, _) => 2,
+            (Some("sand") | Some("beach"), _, _, _) => 3,
+            (_, Some("farmland") | Some("vineyard"), _, _) => 4,
+            (Some("grassland") | Some("scrub") | Some("heath"), _, _, _) | (_, Some("grass") | Some("meadow") | Some("recreation_ground") | Some("village_green"), _, _) | (_, _, Some("park") | Some("golf_course") | Some("pitch"), _) => 5,
+            (_, _, _, Some("parking")) => 6,
+            _ => 0,
+        };
+        if code > 0 { list.push((code, a)); }
+    }
+    // big areas first, small ones override them
+    list.sort_by(|a, b| { let s = |x: &Area| x.outer.iter().map(|r| signed_area(r).abs()).sum::<f64>(); s(b.1).partial_cmp(&s(a.1)).unwrap() });
+    for (code, a) in list { for ring in &a.outer {
+        let (mut x0, mut y0, mut x1, mut y1) = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+        for p in ring { x0 = x0.min(p.0); y0 = y0.min(p.1); x1 = x1.max(p.0); y1 = y1.max(p.1); }
+        let i0 = ((x0 - hf.x0) / hf.res).floor().max(0.0) as usize; let i1 = (((x1 - hf.x0) / hf.res).ceil().max(0.0) as usize).min(hf.nx - 1);
+        let j0 = ((y0 - hf.n0) / hf.res).floor().max(0.0) as usize; let j1 = (((y1 - hf.n0) / hf.res).ceil().max(0.0) as usize).min(hf.ny - 1);
+        if i0 > i1 || j0 > j1 { continue; }
+        for j in j0..=j1 { for i in i0..=i1 {
+            let p = (hf.x0 + i as f64 * hf.res, hf.n0 + j as f64 * hf.res);
+            if point_in_poly(p, ring) && !a.inner.iter().any(|h| point_in_poly(p, h)) { r[j * hf.nx + i] = code; }
+        } }
+    } }
+    r
+}
+
+pub fn ground_class(cx: &Ctx, lu: &[u8], x: f64, n: f64, radius: f64) -> u8 {
+    let sc = classify(cx.sat(x, n, radius));
+    let hf = &cx.hf;
+    let i = (((x - hf.x0) / hf.res).round().max(0.0) as usize).min(hf.nx - 1); let j = (((n - hf.n0) / hf.res).round().max(0.0) as usize).min(hf.ny - 1);
+    match lu[j * hf.nx + i] {
+        1 => WATER, 2 => if matches!(sc, PAVED | ASPHALT | CONCRETE) { sc } else { FOREST }, 3 => SAND,
+        4 => if matches!(sc, GRASS | LGRASS | FOREST) { if sc == FOREST { GRASS } else { sc } } else { FIELD },
+        5 => if sc == WATER { GRASS } else { sc }, 6 => PAVED,
+        _ => if sc == WATER { if cx.sea.map(|l| cx.hf.sample(x, n) <= l + 0.5).unwrap_or(false) { WATER } else { PAVED } } else { sc },
+    }
+}
 
 // ---------------------------------------------------------------- tracks
 
@@ -150,6 +224,17 @@ pub fn build_tracks(cx: &mut Ctx, raw_h: &Heightfield) {
         let closed = p.len() > 10 && dist(p[0], *p.last().unwrap()) < 30.0;
         lines.push(TrackLine { p, h: vec![], bridge: b, width: cfg.build.track_width, pit: false, closed });
     }
+    // re-sample every chained line so joins between OSM ways (and the loop closure) have no gaps
+    for l in lines.iter_mut() {
+        let mut pts = l.p.clone(); let mut fl = l.bridge.clone();
+        if l.closed { pts.push(pts[0]); fl.push(fl[0]); }
+        let np = resample(&pts, 2.0);
+        let mut j = 0usize;
+        let nf: Vec<bool> = np.iter().map(|q| { while j + 1 < pts.len() && dist(*q, pts[j + 1]) <= dist(*q, pts[j]) { j += 1; } fl[j] }).collect();
+        let (mut np, mut nf) = (np, nf);
+        if l.closed { np.pop(); nf.pop(); }
+        l.p = np; l.bridge = nf;
+    }
     // open fragments next to a closed lap are pit lanes / access roads
     if lines.iter().any(|l| l.closed) { for l in lines.iter_mut() { if !l.closed { l.pit = true; l.width = cfg.build.pit_width; } } }
     for (p, b) in chain(pit, 8.0) { lines.push(TrackLine { p, h: vec![], bridge: b, width: cfg.build.pit_width, pit: true, closed: false }); }
@@ -166,7 +251,12 @@ pub fn build_tracks(cx: &mut Ctx, raw_h: &Heightfield) {
     // heights
     for l in lines.iter_mut() {
         let raw: Vec<f64> = l.p.iter().map(|q| raw_h.sample(q.0, q.1)).collect();
-        let mut h = smooth(&raw, l.closed, 8, 3);
+        // surface scans include stands, buildings and trees: take a running median, then smooth over ~±50 m
+        let n0 = raw.len();
+        let med: Vec<f64> = (0..n0).map(|i| {
+            let mut v: Vec<f64> = (-30i64..=30).step_by(2).map(|d| { let j = i as i64 + d; raw[if l.closed { j.rem_euclid(n0 as i64) } else { j.clamp(0, n0 as i64 - 1) } as usize] }).collect();
+            v.sort_by(|a, b| a.partial_cmp(b).unwrap()); v[v.len() / 3] }).collect();
+        let mut h = smooth(&med, l.closed, 25, 3);
         // bridges: lift runs above the ground
         let n = h.len();
         let mut i = 0;
@@ -184,6 +274,38 @@ pub fn build_tracks(cx: &mut Ctx, raw_h: &Heightfield) {
             }
         }
         l.h = smooth(&h, l.closed, 3, 1);
+    }
+    // heights from the reference model (much more exact than the terrain scan)
+    if !cx.ref_prof.is_empty() {
+        let mut grid: HashMap<(i64, i64), Vec<(P2, f64)>> = HashMap::new();
+        for (q, h) in &cx.ref_prof { grid.entry(((q.0 / 8.0).floor() as i64, (q.1 / 8.0).floor() as i64)).or_default().push((*q, *h)); }
+        let mut used = 0; let mut total = 0;
+        for l in lines.iter_mut().filter(|l| !l.pit) {
+            let n = l.p.len();
+            let mut nh = l.h.clone(); let mut have = vec![false; n];
+            for i in 0..n {
+                if l.bridge[i] { continue; }
+                let q = l.p[i]; let (ci, cj) = ((q.0 / 8.0).floor() as i64, (q.1 / 8.0).floor() as i64);
+                let mut best = (f64::MAX, 0.0);
+                for di in -1..=1 { for dj in -1..=1 { if let Some(v) = grid.get(&(ci + di, cj + dj)) { for (r, h) in v { let d = dist(q, *r); if d < best.0 { best = (d, *h); } } } } }
+                total += 1;
+                if best.0 < 5.0 { nh[i] = best.1; have[i] = true; used += 1; }
+            }
+            // blend into scan heights where the model does not cover the current layout
+            let blend: Vec<f64> = smooth(&have.iter().map(|b| if *b { 1.0 } else { 0.0 }).collect::<Vec<_>>(), l.closed, 10, 2);
+            let mixed: Vec<f64> = (0..n).map(|i| l.h[i] * (1.0 - blend[i]) + nh[i] * blend[i]).collect();
+            let mixed: Vec<f64> = (0..n).map(|i| if have[i] { nh[i] } else { mixed[i] }).collect();
+            l.h = smooth(&mixed, l.closed, 4, 2);
+        }
+        cx.log.push(format!("track heights from reference model: {used}/{total} points"));
+    }
+    // pit lanes sit at the height of the main track next to them
+    let mains: Vec<(P2, f64)> = lines.iter().filter(|l| !l.pit).flat_map(|l| l.p.iter().copied().zip(l.h.iter().copied())).collect();
+    for l in lines.iter_mut().filter(|l| l.pit) {
+        let hs: Vec<f64> = l.p.iter().zip(l.h.iter()).map(|(q, h)| {
+            let best = mains.iter().map(|(m, mh)| (dist(*q, *m), *mh)).fold((f64::MAX, *h), |a, b| if b.0 < a.0 { b } else { a });
+            if best.0 < 45.0 { best.1 } else { *h } }).collect();
+        l.h = smooth(&hs, false, 10, 2);
     }
     cx.tracks = lines;
     cx.index_tracks();
@@ -249,7 +371,7 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
         let curv: Vec<f64> = (0..n).map(|i| curvature(&t.p, i, t.closed, 6)).collect();
         for s in 0..segs {
             let (i, j) = (s, (s + 1) % n);
-            if dist(t.p[i], t.p[j]) > 6.0 { continue; }
+            if dist(t.p[i], t.p[j]) > 12.0 { continue; }
             let col = if t.pit { pit_asphalt } else { asphalt };
             road.up_quad(at(i, -hw, 0.15), at(j, -hw, 0.15), at(j, hw, 0.15), at(i, hw, 0.15), col);
             // white edge lines
@@ -433,6 +555,15 @@ pub fn area_color(cx: &Ctx, r: &[P2]) -> [f32; 3] {
     [acc[0] / n, acc[1] / n, acc[2] / n]
 }
 
+/// Real roofs come in a handful of colours: snap the measured colour to the nearest real roof colour.
+pub fn snap_roof(c: [f32; 3]) -> [f32; 3] {
+    const R: [&str; 11] = ["#f0efea", "#c8cacc", "#9a9ea2", "#62666b", "#3e4246", "#b9603f", "#8e5a3e", "#d9c9a3", "#5f8a5c", "#4c6f99", "#a8433a"];
+    let c = stylize(c, 1.15, 1.08);
+    let mut best = (f32::MAX, [0.8f32, 0.8, 0.8]);
+    for h in R { let k = hex(h); let d = (k[0] - c[0]).powi(2) + (k[1] - c[1]).powi(2) + (k[2] - c[2]).powi(2); if d < best.0 { best = (d, k); } }
+    best.1
+}
+
 fn is_grandstand(a: &Area) -> bool {
     if a.tag("building") == Some("grandstand") || a.tag("amenity") == Some("grandstand") || a.tag("leisure") == Some("grandstand") { return true; }
     let n = a.tag("name").unwrap_or("").to_lowercase();
@@ -467,9 +598,9 @@ pub fn buildings(cx: &mut Ctx, m: &mut Mesh, gs: &mut Mesh) {
             h = h.clamp(2.5, 400.0);
             let min_h = a.tag("min_height").and_then(parse_h).unwrap_or(0.0);
             let near_pit = cx.tracks.iter().filter(|t| t.pit).any(|t| t.p.iter().step_by(5).any(|q| dist(*q, cen) < 60.0 + (area.sqrt() / 2.0)));
-            let roof_sat = stylize(area_color(cx, &r), 1.05, 1.08);
+            let roof_sat = snap_roof(area_color(cx, &r));
             let roof = a.tag("roof:colour").or(a.tag("building:roof:colour")).and_then(any_color).unwrap_or(if near_pit { mix(pitr, roof_sat, 0.3) } else { roof_sat });
-            let wall = a.tag("building:colour").and_then(any_color).unwrap_or(if near_pit { pitc } else { mix(roof_sat, [0.86, 0.84, 0.80], 0.7) });
+            let wall = a.tag("building:colour").and_then(any_color).unwrap_or(if near_pit { pitc } else { hex("#e4e0d6") });
             let ground = r.iter().map(|p| cx.h(p.0, p.1)).fold(f64::MAX, f64::min) - b;
             let holes: Vec<Vec<P2>> = if ri == 0 { a.inner.iter().map(|h| ccw(h)).collect() } else { vec![] };
             if is_grandstand(a) {
@@ -570,6 +701,15 @@ pub fn trees(cx: &mut Ctx, m: &mut Mesh) {
         }
     }
     for n in &cx.osm.nodes { if n.tags.get("natural").map(|s| s == "tree").unwrap_or(false) { spots.push((n.p, 0.9)); } }
+    // fill woodland that OSM does not map, using the ground classes measured from the scans
+    let fill = (spacing * 1.15).max(9.0);
+    let (x0, n0, x1, n1) = cx.ext;
+    let mut y = n0; while y < n1 { let mut x = x0; while x < x1 {
+        let q = (x + rng.range(-0.45, 0.45) * fill, y + rng.range(-0.45, 0.45) * fill);
+        if classify(cx.sat(q.0, q.1, 2.5)) == FOREST && cx.h(q.0, q.1) > cx.base - 50.0 { spots.push((q, 1.0)); }
+        x += fill; } y += fill; }
+    // thin out evenly when there are more spots than the tree budget
+    if spots.len() > cfg.build.max_trees { let keep = cfg.build.max_trees as f64 / spots.len() as f64; spots.retain(|_| rng.f() < keep); }
     for wy in cx.osm.ways.values() { if wy.tag("natural") == Some("tree_row") { for q in resample(&wy.pts, 7.0) { spots.push((q, 0.9)); } } }
     let trunk = hex("#6e4a33");
     let mut n = 0;
@@ -583,9 +723,7 @@ pub fn trees(cx: &mut Ctx, m: &mut Mesh) {
         if n >= cfg.build.max_trees { break; }
         if !cx.inside(q) || cx.track_dist(q) < 6.0 { continue; }
         if cx.buildings.iter().any(|r| point_in_poly(q, r)) { continue; }
-        let mut col = stylize(cx.sat(q.0, q.1, 1.5), 1.25, 1.15);
-        if col[1] < col[0] * 0.95 || col[1] < col[2] * 0.9 || col[1] < 0.12 { col = forest_col; }
-        let col = scale(mix(col, forest_col, 0.5), rng.range(0.88, 1.1) as f32);
+        let _ = forest_col;
         let hgt = rng.range(9.0, 17.0) * sz;
         let roll = rng.f();
         let kind = match style {
@@ -593,6 +731,8 @@ pub fn trees(cx: &mut Ctx, m: &mut Mesh) {
             _ => if lat < 27.0 { if roll < 0.5 { 2 } else { 1 } } else if lat < 42.0 { if roll < 0.2 { 0 } else { 1 } } else if roll < 0.6 { 0 } else { 1 },
         };
         let g = cx.h(q.0, q.1) - cx.base;
+        let base_col = match kind { 0 => hex("#2f6343"), 1 => hex("#4b7d36"), _ => hex("#5b8c3a") };
+        let col = scale(base_col, rng.range(0.85, 1.12) as f32);
         tree(m, w(q.0, q.1, g), hgt, kind, col, trunk, rng.f() * 6.28);
         n += 1;
     }
@@ -636,7 +776,8 @@ pub fn tree(m: &mut Mesh, p: V3, h: f64, kind: u8, col: [f32; 3], trunk: [f32; 3
 pub fn water_areas(cx: &Ctx) -> Vec<(Vec<P2>, Vec<Vec<P2>>)> {
     cx.osm.areas.iter().filter(|a| a.tag("natural") == Some("water") || a.tags.contains_key("water") || matches!(a.tag("landuse"), Some("reservoir") | Some("basin"))
         || matches!(a.tag("waterway"), Some("riverbank") | Some("dock")) || a.tag("leisure") == Some("swimming_pool"))
-        .flat_map(|a| a.outer.iter().enumerate().map(|(i, r)| (ccw(r), if i == 0 { a.inner.iter().map(|h| ccw(h)).collect() } else { vec![] })).collect::<Vec<_>>()).collect()
+        .flat_map(|a| a.outer.iter().enumerate().map(|(i, r)| (ccw(&clip_rect(&ccw(r), cx.ext.0, cx.ext.1, cx.ext.2, cx.ext.3)), if i == 0 { a.inner.iter().map(|h| ccw(h)).collect() } else { vec![] })).collect::<Vec<_>>())
+        .filter(|(r, _)| r.len() >= 3).collect()
 }
 
 /// Lower terrain under lakes so the water surface stays visible; returns water levels.
@@ -664,19 +805,18 @@ pub fn carve_water(cx: &mut Ctx) -> Vec<f64> {
 pub fn water(cx: &Ctx, m: &mut Mesh, levels: &[f64]) {
     let ws = water_areas(cx);
     for ((r, holes), lvl) in ws.iter().zip(levels) {
-        let col = stylize(area_color(cx, r), 1.2, 1.12);
-        let col = if col[2] < col[0] { hex(&cx.cfg.colors.water) } else { col };
+        let col = hex(&cx.cfg.colors.water);
         let (pts, idx) = triangulate(r, holes);
         let y = lvl - cx.base - 0.3;
         for t in idx.chunks(3) { if t.len() == 3 { let (a, b, c) = (pts[t[0]], pts[t[1]], pts[t[2]]); m.tri(w(a.0, a.1, y), w(b.0, b.1, y), w(c.0, c.1, y), [0.0, 1.0, 0.0], col); } }
     }
     // sea
-    if cx.osm.ways.values().any(|w| w.tag("natural") == Some("coastline")) {
-        let y = 0.0 - cx.base + 0.2;
+    if let Some(lvl) = cx.sea {
+        let y = lvl - cx.base + 0.25;
         let (x0, n0, x1, n1) = cx.ext;
         let mut acc = [0f32; 3]; let mut k = 0.0;
         let mut yy = n0; while yy < n1 { let mut xx = x0; while xx < x1 { if cx.hf.sample(xx, yy) < -1.0 { let c = cx.sat(xx, yy, 3.0); for i in 0..3 { acc[i] += c[i]; } k += 1.0; } xx += 40.0; } yy += 40.0; }
-        let col = if k > 5.0 { stylize([acc[0] / k, acc[1] / k, acc[2] / k], 1.35, 1.3) } else { hex(&cx.cfg.colors.water) };
+        let _ = k; let col = hex(&cx.cfg.colors.water);
         m.up_quad(w(x0, n0, y), w(x1, n0, y), w(x1, n1, y), w(x0, n1, y), col);
     }
 }
@@ -699,7 +839,7 @@ pub fn roads(cx: &Ctx, m: &mut Mesh) {
         if pts.iter().all(|p| !cx.inside(*p)) { continue; }
         let mut acc = [0f32; 3]; let mut k = 0.0f32;
         for p in pts.iter().step_by(3) { if cx.inside(*p) { let c = cx.sat(p.0, p.1, 1.0); for i in 0..3 { acc[i] += c[i]; } k += 1.0; } }
-        let col = desat(stylize([acc[0] / k.max(1.0), acc[1] / k.max(1.0), acc[2] / k.max(1.0)], 1.0, 1.1), 0.4);
+        let _ = acc; let col = if width < 3.0 { hex("#c4c0b5") } else { hex("#8d8f93") };
         let bridge = wy.tag("bridge").map(|b| b != "no").unwrap_or(false);
         let n = pts.len();
         let (h0, h1) = (cx.h(pts[0].0, pts[0].1), cx.h(pts[n - 1].0, pts[n - 1].1));
@@ -724,9 +864,9 @@ pub fn parking(cx: &mut Ctx, m: &mut Mesh, cars: &mut Mesh) {
     let parks: Vec<Area> = cx.osm.areas.iter().filter(|a| a.tag("amenity") == Some("parking") && !matches!(a.tag("parking"), Some("multi-storey") | Some("underground"))).cloned().collect();
     for a in parks {
         for r in &a.outer {
-            let r = ccw(r);
+            let r = ccw(&clip_rect(&ccw(r), cx.ext.0, cx.ext.1, cx.ext.2, cx.ext.3));
             if r.len() < 3 || !cx.inside(centroid(&r)) { continue; }
-            let col = desat(stylize(area_color(cx, &r), 1.0, 1.1), 0.5);
+            let col = hex("#9d9e9c");
             let (pts, idx) = triangulate(&r, &[]);
             for t in idx.chunks(3) { if t.len() == 3 { let (p, q, s) = (pts[t[0]], pts[t[1]], pts[t[2]]);
                 m.tri(w(p.0, p.1, cx.h(p.0, p.1) - cx.base + 0.08), w(q.0, q.1, cx.h(q.0, q.1) - cx.base + 0.08), w(s.0, s.1, cx.h(s.0, s.1) - cx.base + 0.08), [0.0, 1.0, 0.0], col); } }

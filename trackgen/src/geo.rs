@@ -160,3 +160,20 @@ impl Rng {
     pub fn f(&mut self) -> f64 { (self.next() >> 11) as f64 / (1u64 << 53) as f64 }
     pub fn range(&mut self, a: f64, b: f64) -> f64 { a + (b - a) * self.f() }
 }
+
+/// Clip a polygon ring to an axis-aligned rectangle (Sutherland–Hodgman).
+pub fn clip_rect(r: &[P2], x0: f64, y0: f64, x1: f64, y1: f64) -> Vec<P2> {
+    let mut out: Vec<P2> = r.to_vec();
+    let edges: [(u8, f64); 4] = [(0, x0), (1, x1), (2, y0), (3, y1)];
+    for (k, v) in edges {
+        let inside = |p: &P2| match k { 0 => p.0 >= v, 1 => p.0 <= v, 2 => p.1 >= v, _ => p.1 <= v };
+        let cut = |a: &P2, b: &P2| -> P2 { if k < 2 { let t = (v - a.0) / (b.0 - a.0); (v, a.1 + (b.1 - a.1) * t) } else { let t = (v - a.1) / (b.1 - a.1); (a.0 + (b.0 - a.0) * t, v) } };
+        let inp = std::mem::take(&mut out);
+        if inp.is_empty() { break; }
+        for i in 0..inp.len() {
+            let (a, b) = (inp[(i + inp.len() - 1) % inp.len()], inp[i]);
+            match (inside(&a), inside(&b)) { (true, true) => out.push(b), (true, false) => out.push(cut(&a, &b)), (false, true) => { out.push(cut(&a, &b)); out.push(b); } _ => {} }
+        }
+    }
+    out
+}

@@ -7,32 +7,9 @@ use mesh::*;
 use scene::*;
 use std::path::{Path, PathBuf};
 
-fn kmeans(samples: &[[f32; 3]], k: usize) -> Vec<[f32; 3]> {
-    let mut rng = Rng::new(3);
-    let mut cent: Vec<[f32; 3]> = vec![samples[(rng.f() * samples.len() as f64) as usize]];
-    let d2 = |a: &[f32; 3], b: &[f32; 3]| (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2);
-    while cent.len() < k {
-        let ds: Vec<f32> = samples.iter().map(|s| cent.iter().map(|c| d2(s, c)).fold(f32::MAX, f32::min)).collect();
-        let tot: f32 = ds.iter().sum();
-        let mut r = rng.f() as f32 * tot; let mut pick = 0;
-        for (i, d) in ds.iter().enumerate() { if r < *d { pick = i; break; } r -= d; }
-        cent.push(samples[pick]);
-    }
-    for _ in 0..20 {
-        let mut acc = vec![[0f32; 4]; k];
-        for s in samples { let (bi, _) = cent.iter().enumerate().map(|(i, c)| (i, d2(s, c))).fold((0, f32::MAX), |a, b| if b.1 < a.1 { b } else { a });
-            acc[bi][0] += s[0]; acc[bi][1] += s[1]; acc[bi][2] += s[2]; acc[bi][3] += 1.0; }
-        for i in 0..k { if acc[i][3] > 0.0 { cent[i] = [acc[i][0] / acc[i][3], acc[i][1] / acc[i][3], acc[i][2] / acc[i][3]]; } }
-    }
-    cent
-}
-fn nearest(c: [f32; 3], cent: &[[f32; 3]]) -> usize {
-    cent.iter().enumerate().map(|(i, k)| (i, (c[0] - k[0]).powi(2) + (c[1] - k[1]).powi(2) + (c[2] - k[2]).powi(2))).fold((0, f32::MAX), |a, b| if b.1 < a.1 { b } else { a }).0
-}
-
 /// Terrain: 100 m chunks, fine near the track, coarse elsewhere. Colours = real ground colours,
 /// quantised into a small palette measured from the imagery (k-means), so it looks clean and flat.
-fn terrain(cx: &Ctx, cent: &[[f32; 3]], pal: &[[f32; 3]]) -> (Mesh, Mesh) {
+fn terrain(cx: &Ctx, lu: &[u8], pal: &[[f32; 3]; 10]) -> (Mesh, Mesh) {
     let mut m = Mesh::default(); let mut sides = Mesh::default();
     let (x0, n0, x1, n1) = cx.ext;
     let ch = 100.0;
@@ -48,11 +25,20 @@ fn terrain(cx: &Ctx, cent: &[[f32; 3]], pal: &[[f32; 3]]) -> (Mesh, Mesh) {
         let (cw, chh) = (((cx1 - cx0) / res).ceil().max(1.0) as usize, ((cn1 - cn0) / res).ceil().max(1.0) as usize);
         let base = m.pos.len() as u32;
         let mut edge: Vec<(V3, usize, usize)> = vec![];
+        // classify, then a majority filter for clean shapes
+        let cls: Vec<u8> = (0..=chh).flat_map(|j| (0..=cw).map(move |i| (i, j))).map(|(i, j)| {
+            let x = cx0 + (cx1 - cx0) * i as f64 / cw as f64; let n = cn0 + (cn1 - cn0) * j as f64 / chh as f64;
+            scene::ground_class(cx, lu, x, n, res * 0.9) }).collect();
+        let at = |i: i64, j: i64| cls[(j.clamp(0, chh as i64) as usize) * (cw + 1) + i.clamp(0, cw as i64) as usize];
         for j in 0..=chh { for i in 0..=cw {
             let x = cx0 + (cx1 - cx0) * i as f64 / cw as f64; let n = cn0 + (cn1 - cn0) * j as f64 / chh as f64;
             let h = cx.h(x, n) - cx.base;
             let (gx, gn) = cx.hf.grad(x, n);
-            let col = pal[nearest(cx.sat(x, n, res * 1.2), cent)];
+            let mut cnt = [0u8; 10];
+            for dj in -1..=1 { for di in -1..=1 { cnt[at(i as i64 + di, j as i64 + dj) as usize] += 1; } }
+            let me = at(i as i64, j as i64);
+            let best = (0..10).max_by_key(|k| (cnt[*k], (*k as u8 == me) as u8)).unwrap();
+            let col = pal[if cnt[best] >= 5 { best } else { me as usize }];
             let p = w(x, n, h);
             m.vert(p, norm([-gx, 1.0, gn]), lin(col));
             if i == 0 || j == 0 || i == cw || j == chh { edge.push((p, i, j)); }
@@ -121,21 +107,40 @@ fn build(dir: &Path, root: &Path) -> Result<()> {
         } }
     }
     let raw = Heightfield { x0: hf.x0, n0: hf.n0, res: hf.res, nx: hf.nx, ny: hf.ny, h: hf.h.clone() };
-    let mut cx = Ctx { cfg: &cfg, proj, osm: &osm, hf, img: &img, ext: (xa, na, xb, nb), base: 0.0, tracks: vec![], hash: Default::default(), buildings: vec![], log: vec![] };
+    let mut cx = Ctx { cfg: &cfg, proj, osm: &osm, hf, img: &img, ext: (xa, na, xb, nb), base: 0.0, tracks: vec![], hash: Default::default(), buildings: vec![], log: vec![], ref_prof: vec![], sea: None, lu: vec![] };
+    if let Ok(t) = std::fs::read_to_string(dir.join("sketchfab-reference/track-profile.json")) {
+        if let Ok(v) = serde_json::from_str::<Vec<[f64; 3]>>(&t) { cx.ref_prof = v.iter().map(|p| ((p[0], p[1]), p[2])).collect(); }
+    }
     scene::build_tracks(&mut cx, &raw);
+    // export the lap centre line (local metres + scan height) for aligning reference models
+    let cl: Vec<[f64; 3]> = cx.tracks.iter().filter(|t| !t.pit).flat_map(|t| t.p.iter().zip(t.h.iter()).map(|(p, h)| [p.0, p.1, *h])).collect();
+    std::fs::write(dir.join("centerline.json"), serde_json::to_string(&cl)?)?;
     scene::stamp_tracks(&mut cx);
     let levels = scene::carve_water(&mut cx);
-    if osm.ways.values().any(|w| w.tag("natural") == Some("coastline")) {
-        // sea: push the sea floor under the water surface so it never pokes through
-        for v in cx.hf.h.iter_mut() { if *v < 1.5 { *v = -3.0; } }
+    // sea: level measured along the coastline (Baku is ~28 m below sea level!), then carve only
+    // ground that the scans show as water, and lift low land just above the water line
+    let coast: Vec<f64> = osm.ways.values().filter(|w| w.tag("natural") == Some("coastline"))
+        .flat_map(|w| resample(&w.pts, 10.0)).filter(|p| cx.inside(*p)).map(|p| raw.sample(p.0, p.1)).collect();
+    if coast.len() > 5 {
+        let mut c = coast.clone(); c.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let lvl = c[c.len() / 4];
+        cx.sea = Some(lvl);
+        let (nx, ny, x0, n0, res) = (cx.hf.nx, cx.hf.ny, cx.hf.x0, cx.hf.n0, cx.hf.res);
+        for j in 0..ny { for i in 0..nx {
+            let (x, n) = (x0 + i as f64 * res, n0 + j as f64 * res);
+            let k = j * nx + i; let h = cx.hf.h[k] as f64;
+            let wet = scene::classify(cx.sat(x, n, 3.0)) == scene::WATER;
+            if wet && h < lvl + 4.0 && cx.track_dist((x, n)) > 8.0 { cx.hf.h[k] = (lvl - 3.0) as f32; }
+            else if h < lvl + 0.4 { cx.hf.h[k] = (lvl + 0.4) as f32; }
+        } }
+        cx.log.push(format!("sea level {:.1} m", lvl));
     }
     cx.base = cx.hf.h.iter().cloned().fold(f32::MAX, f32::min) as f64;
-    // ground palette from imagery
-    let mut rng = Rng::new(11);
-    let samples: Vec<[f32; 3]> = (0..20000).map(|_| { let (x, n) = (rng.range(xa, xb), rng.range(na, nb)); cx.sat(x, n, 1.0) }).collect();
-    let cent = kmeans(&samples, cfg.build.clusters);
-    let pal: Vec<[f32; 3]> = cent.iter().map(|c| { let l = (c[0] + c[1] + c[2]) / 3.0; stylize(*c, 1.2, if l > 0.5 { 0.9 } else if l > 0.4 { 1.0 } else { 1.12 }) }).collect();
-    let (ground, sides) = terrain(&cx, &cent, &pal);
+    // ground: classes measured from the scans + OSM land use, painted in clean real-life colours
+    let lu = scene::landuse_raster(&cx);
+    cx.lu = lu.clone();
+    let pal = scene::class_palette(&cfg);
+    let (ground, sides) = terrain(&cx, &lu, &pal);
     let (road, mut paint, walls) = scene::track_meshes(&mut cx);
     scene::start_line(&cx, &mut paint);
     let mut barriers = Mesh::default(); let mut bld = Mesh::default(); let mut stands = Mesh::default();
