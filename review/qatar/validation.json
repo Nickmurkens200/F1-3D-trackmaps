@@ -1,0 +1,110 @@
+{
+ "circuit": "Lusail International Circuit",
+ "id": "qa-2004",
+ "slug": "qatar",
+ "lap_m": 5433.0,
+ "elevation_source": "dem",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 10.09,
+  "range_m": 10.09,
+  "max_grade_pct": 7.8,
+  "max_grade_change_pct_per_sample": 0.63,
+  "worst_grade_change_at_m": [
+   492.0,
+   490.0,
+   494.0,
+   496.0,
+   488.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.05,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 10.89,
+    "mean_abs_diff_m": 0.16,
+    "max_abs_diff_m": 0.69
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 4.2,
+    "mean_abs_diff_m": 1.29,
+    "max_abs_diff_m": 4.68
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": 0.064,
+   "scale": 1.002,
+   "median": 12.535,
+   "p95": 183.312,
+   "max": 355.708
+  },
+  "fastest_laps_used": [
+   [
+    81.695,
+    63
+   ],
+   [
+    81.823,
+    12
+   ],
+   [
+    82.175,
+    1
+   ],
+   [
+    82.245,
+    81
+   ],
+   [
+    82.291,
+    6
+   ],
+   [
+    82.332,
+    3
+   ],
+   [
+    82.955,
+    16
+   ],
+   [
+    83.032,
+    41
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 2.7,
+  "p95_m": 5.3,
+  "max_m": 7.71,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
+  "pit_lane": {
+   "f1_samples": 61840,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 46,
+  "generated_runs": 21,
+  "mapped_runs": 25,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "tecpro",
+    "generated",
+    184.0
+   ],
+   [
+    "fence",
+    "generated",
+    108.0
+   ]
+  ],
+  "posts_total": 1812,
+  "lone_posts_not_on_a_fence_run": 826,
+  "floodlight_poles": 170
+ }
+}

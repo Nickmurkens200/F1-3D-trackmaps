@@ -54,5 +54,44 @@ Review output per circuit: `review/<slug>/topdown.png`, `review/<slug>/elevation
 | 23 | Lusail International Circuit (Qatar Grand Prix) | qa-2004 | todo | |
 | 24 | Yas Marina Circuit (Abu Dhabi Grand Prix) | ae-2009 | todo | |
 
+## Step 0 baseline (all circuits, before any fixes)
+Validation of what the app builds today (`review/<slug>/validation.json`). Layout numbers are only shown where the F1 fit worked
+(median < 15 m); elsewhere the automatic fit picked the wrong rotation and is redone in that circuit's step A.
+
+| circuit | height source | elev. range (m) | max grade % | spikes >30 cm | F1 fit median (m) | centre line vs F1 mean / max (m) | off-track sections | barriers on track | barriers across pit | lone poles / all poles |
+|---|---|---|---|---|---|---|---|---|---|---|
+| abu-dhabi | dem-calibrated | 10.7 | 33.1 | 10 | 13.837 | 3.7 / 12.01 | 1 | 4 | 3 | 921 / 1768 |
+| australia | lidar | 3.2 | 6.9 | 10 | 2.361 | 3.85 / 21.84 | 6 | 1 | 2 | 157 / 1762 |
+| austria | lidar | 61.83 | 31.5 | 10 | 47.504 | fit to redo | – | 3 | 6 | 1207 / 1436 |
+| azerbaijan | dem-calibrated | 26.8 | 13.2 | 0 | 106.098 | fit to redo | – | 3 | 2 | 14 / 1994 |
+| bahrain | lidar | 16.7 | 5.0 | 5 | no F1 data | fit to redo | – | 0 | 0 | 1078 / 1810 |
+| barcelona | dem-calibrated | 29.6 | 10.1 | 0 | 34.965 | fit to redo | – | 0 | 0 | 307 / 1556 |
+| belgium | lidar | 102.2 | 15.9 | 0 | 9.572 | 2.72 / 19.5 | 2 | 1 | 6 | 1960 / 2336 |
+| brazil | lidar | 43.3 | 17.4 | 10 | 18.058 | fit to redo | – | 1 | 11 | 890 / 1438 |
+| canada | lidar | 8.7 | 10.4 | 10 | 8.973 | 2.94 / 9.52 | 1 | 12 | 0 | 1002 / 1456 |
+| china | lidar | 4.6 | 7.4 | 10 | 7.188 | 2.61 / 8.36 | 0 | 0 | 0 | 115 / 1822 |
+| great-britain | lidar | 11.3 | 7.3 | 0 | 61.545 | fit to redo | – | 3 | 3 | 1218 / 1964 |
+| hungary | lidar | 35.8 | 8.0 | 0 | 9.183 | 2.79 / 7.44 | 0 | 0 | 2 | 254 / 1458 |
+| italy | lidar | 13.06 | 18.2 | 10 | 20.165 | fit to redo | – | 0 | 4 | 450 / 1934 |
+| japan | lidar | 42.67 | 14.8 | 10 | 3.169 | 1.82 / 5.99 | 0 | 18 | 2 | 1239 / 1938 |
+| las-vegas | dem | 15.65 | 2.5 | 0 | 272.706 | fit to redo | – | 4 | 0 | 78 / 2082 |
+| madrid | dem | 33.38 | 10.9 | 0 | 20.868 | fit to redo | – | 0 | 2 | 192 / 1814 |
+| mexico | dem-calibrated | 2.8 | 2.3 | 0 | 9.182 | 3.28 / 10.73 | 1 | 1 | 5 | 936 / 1440 |
+| miami | dem | 0.76 | 2.9 | 0 | 6.572 | 2.95 / 8.49 | 0 | 0 | 2 | 0 / 1806 |
+| monaco | dem-calibrated | 42.0 | 16.5 | 8 | 35.388 | fit to redo | – | 1 | 5 | 160 / 1110 |
+| netherlands | lidar | 10.3 | 6.8 | 5 | 3.591 | 2.5 / 8.01 | 0 | 1 | 3 | 817 / 1420 |
+| qatar | dem | 10.09 | 7.8 | 0 | 12.535 | 2.7 / 7.71 | 0 | 0 | 2 | 826 / 1812 |
+| saudi-arabia | dem | 2.46 | 2.9 | 0 | no F1 data | fit to redo | – | 0 | 0 | 0 / 2066 |
+| singapore | lidar | 4.8 | 12.1 | 10 | 63.692 | fit to redo | – | 0 | 0 | 43 / 1652 |
+| united-states | lidar | 31.01 | 20.8 | 10 | 6.072 | 3.28 / 8.32 | 0 | 1 | 1 | 1382 / 1838 |
+
+Common to every circuit: a steel post every 6 m on both sides of the whole lap (1,100–2,300 per circuit), most of them not on a fence;
+generated walls ignore the pit lane; kerbs on both sides of every corner; no 3D pit lane.
+
+## Proposed order
+Calendar order, starting with Albert Park (already in review): Albert Park, Shanghai, Suzuka, Bahrain, Jeddah, Miami, Montreal, Monaco,
+Barcelona, Red Bull Ring, Silverstone, Spa, Hungaroring, Zandvoort, Monza, Madring, Baku, Singapore, COTA, Mexico, Interlagos, Las Vegas,
+Lusail, Yas Marina.
+
 ## Open questions
 - Sepang (2026 Bahrain GP in Malaysia) is not in the app; Jeddah is (cancelled in 2026). Add Sepang?

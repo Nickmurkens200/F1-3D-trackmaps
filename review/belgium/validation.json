@@ -1,0 +1,189 @@
+{
+ "circuit": "Circuit de Spa-Francorchamps",
+ "id": "be-1925",
+ "slug": "belgium",
+ "lap_m": 7004.3,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 102.2,
+  "range_m": 102.2,
+  "max_grade_pct": 15.9,
+  "max_grade_change_pct_per_sample": 1.14,
+  "worst_grade_change_at_m": [
+   4780.0,
+   4774.0,
+   4804.0,
+   904.0,
+   3220.0
+  ],
+  "steps_over_25cm": [
+   990.0,
+   992.0,
+   994.0,
+   996.0,
+   998.0,
+   1000.0,
+   1002.0,
+   1004.0,
+   1006.0,
+   1008.0
+  ],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.05,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 107.01,
+    "mean_abs_diff_m": 3.93,
+    "max_abs_diff_m": 15.18
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 102.3,
+    "mean_abs_diff_m": 2.1,
+    "max_abs_diff_m": 5.47
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 102.3,
+    "mean_abs_diff_m": 0.53,
+    "max_abs_diff_m": 1.73
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": 2.509,
+   "scale": 0.998,
+   "median": 9.572,
+   "p95": 139.674,
+   "max": 288.774
+  },
+  "fastest_laps_used": [
+   [
+    104.361,
+    12
+   ],
+   [
+    104.678,
+    3
+   ],
+   [
+    104.801,
+    1
+   ],
+   [
+    104.869,
+    63
+   ],
+   [
+    104.893,
+    16
+   ],
+   [
+    104.895,
+    44
+   ],
+   [
+    105.016,
+    81
+   ],
+   [
+    105.143,
+    41
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 2.72,
+  "p95_m": 5.78,
+  "max_m": 19.5,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    206.0,
+    296.0,
+    19.5
+   ],
+   [
+    6576.0,
+    6638.0,
+    10.6
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 41740,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 123,
+  "generated_runs": 18,
+  "mapped_runs": 105,
+  "crossing_track_surface": [
+   [
+    "wall",
+    "OSM",
+    558.0,
+    -2.26
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "wall",
+    "OSM",
+    2568.0,
+    0.71
+   ],
+   [
+    "wall",
+    "OSM",
+    3014.0,
+    -0.1
+   ],
+   [
+    "wall",
+    "OSM",
+    1610.0,
+    0.4
+   ],
+   [
+    "wall",
+    "OSM",
+    5462.0,
+    -0.01
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "wall",
+    "OSM",
+    170.0
+   ],
+   [
+    "wall",
+    "OSM",
+    326.0
+   ],
+   [
+    "wall",
+    "OSM",
+    6680.0
+   ],
+   [
+    "wall",
+    "OSM",
+    6702.0
+   ],
+   [
+    "wall",
+    "OSM",
+    6698.0
+   ],
+   [
+    "wall",
+    "OSM",
+    6842.0
+   ]
+  ],
+  "posts_total": 2336,
+  "lone_posts_not_on_a_fence_run": 1960,
+  "floodlight_poles": 0
+ }
+}

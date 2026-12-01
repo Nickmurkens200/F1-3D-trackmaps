@@ -1,0 +1,138 @@
+{
+ "circuit": "Madring",
+ "id": "es-2026",
+ "slug": "madrid",
+ "lap_m": 5437.1,
+ "elevation_source": "dem",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 33.38,
+  "range_m": 33.38,
+  "max_grade_pct": 10.9,
+  "max_grade_change_pct_per_sample": 0.66,
+  "worst_grade_change_at_m": [
+   5201.0,
+   5199.0,
+   5203.0,
+   5205.0,
+   5197.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.033,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 33.99,
+    "mean_abs_diff_m": 0.1,
+    "max_abs_diff_m": 0.52
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 24.46,
+    "mean_abs_diff_m": 3.98,
+    "max_abs_diff_m": 12.31
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": -0.239,
+   "scale": 1.004,
+   "median": 20.868,
+   "p95": 278.351,
+   "max": 297.999
+  },
+  "fastest_laps_used": [
+   [
+    91.824,
+    1
+   ],
+   [
+    91.835,
+    12
+   ],
+   [
+    91.964,
+    3
+   ],
+   [
+    92.013,
+    44
+   ],
+   [
+    92.019,
+    16
+   ],
+   [
+    92.149,
+    63
+   ],
+   [
+    92.294,
+    81
+   ],
+   [
+    92.316,
+    30
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 2.97,
+  "p95_m": 7.57,
+  "max_m": 13.13,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    1424.0,
+    1502.0,
+    13.1
+   ],
+   [
+    2904.0,
+    2969.0,
+    9.5
+   ],
+   [
+    3775.0,
+    3869.0,
+    12.7
+   ],
+   [
+    4677.0,
+    4741.0,
+    9.9
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 61480,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 24,
+  "generated_runs": 14,
+  "mapped_runs": 10,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "wall",
+    "generated",
+    4551.0,
+    0.34
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "wall",
+    "generated",
+    8.0
+   ],
+   [
+    "fence",
+    "generated",
+    5035.0
+   ]
+  ],
+  "posts_total": 1814,
+  "lone_posts_not_on_a_fence_run": 192,
+  "floodlight_poles": 0
+ }
+}

@@ -1,0 +1,192 @@
+{
+ "circuit": "Red Bull Ring",
+ "id": "at-1969",
+ "slug": "austria",
+ "lap_m": 4306.2,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 61.83,
+  "range_m": 61.83,
+  "max_grade_pct": 31.5,
+  "max_grade_change_pct_per_sample": 6.16,
+  "worst_grade_change_at_m": [
+   408.0,
+   410.0,
+   390.0,
+   1660.0,
+   638.0
+  ],
+  "steps_over_25cm": [
+   230.0,
+   232.0,
+   234.0,
+   258.0,
+   260.0,
+   306.0,
+   388.0,
+   390.0,
+   392.0,
+   394.0
+  ],
+  "spikes_over_30cm": [
+   410.0,
+   412.0,
+   414.0,
+   416.0,
+   418.0,
+   420.0,
+   536.0,
+   538.0,
+   540.0,
+   542.0
+  ],
+  "lap_closure_step_m": 0.0,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 64.03,
+    "mean_abs_diff_m": 3.07,
+    "max_abs_diff_m": 9.25
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 63.6,
+    "mean_abs_diff_m": 0.76,
+    "max_abs_diff_m": 4.31
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 63.4,
+    "mean_abs_diff_m": 13.77,
+    "max_abs_diff_m": 30.13
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": 1,
+   "rotation_deg": 62.458,
+   "scale": 1.007,
+   "median": 47.504,
+   "p95": 279.105,
+   "max": 346.331
+  },
+  "fastest_laps_used": [
+   [
+    66.113,
+    63
+   ],
+   [
+    66.349,
+    16
+   ],
+   [
+    66.408,
+    44
+   ],
+   [
+    66.414,
+    12
+   ],
+   [
+    66.475,
+    3
+   ],
+   [
+    66.502,
+    1
+   ],
+   [
+    66.511,
+    81
+   ],
+   [
+    66.632,
+    6
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 54.77,
+  "p95_m": 174.55,
+  "max_m": 191.55,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    766.0,
+    1208.0,
+    47.7
+   ],
+   [
+    1212.0,
+    1798.0,
+    49.1
+   ],
+   [
+    2058.0,
+    482.0,
+    191.6
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 96722,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 95,
+  "generated_runs": 30,
+  "mapped_runs": 65,
+  "crossing_track_surface": [
+   [
+    "wall",
+    "OSM",
+    364.0,
+    -0.42
+   ],
+   [
+    "wall",
+    "OSM",
+    3988.0,
+    -0.96
+   ],
+   [
+    "wall",
+    "OSM",
+    1316.0,
+    -0.46
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "wall",
+    "OSM",
+    3462.0
+   ],
+   [
+    "wall",
+    "OSM",
+    3462.0
+   ],
+   [
+    "wall",
+    "OSM",
+    4074.0
+   ],
+   [
+    "wall",
+    "OSM",
+    4072.0
+   ],
+   [
+    "wall",
+    "OSM",
+    3464.0
+   ],
+   [
+    "wall",
+    "OSM",
+    4072.0
+   ]
+  ],
+  "posts_total": 1436,
+  "lone_posts_not_on_a_fence_run": 1207,
+  "floodlight_poles": 0
+ }
+}

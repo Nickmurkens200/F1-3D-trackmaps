@@ -1,0 +1,110 @@
+{
+ "circuit": "Circuit de Barcelona-Catalunya",
+ "id": "es-1991",
+ "slug": "barcelona",
+ "lap_m": 4667.4,
+ "elevation_source": "dem-calibrated",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 29.6,
+  "range_m": 29.6,
+  "max_grade_pct": 10.1,
+  "max_grade_change_pct_per_sample": 0.55,
+  "worst_grade_change_at_m": [
+   1660.0,
+   1602.0,
+   1662.0,
+   1658.0,
+   1664.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.023,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 33.27,
+    "mean_abs_diff_m": 0.73,
+    "max_abs_diff_m": 2.2
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 28.93,
+    "mean_abs_diff_m": 11.4,
+    "max_abs_diff_m": 34.64
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": -178.223,
+   "scale": 0.988,
+   "median": 34.965,
+   "p95": 149.396,
+   "max": 163.854
+  },
+  "fastest_laps_used": [
+   [
+    74.679,
+    63
+   ],
+   [
+    74.743,
+    44
+   ],
+   [
+    74.998,
+    12
+   ],
+   [
+    75.001,
+    1
+   ],
+   [
+    75.021,
+    3
+   ],
+   [
+    75.077,
+    6
+   ],
+   [
+    75.09,
+    81
+   ],
+   [
+    75.281,
+    16
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 76.59,
+  "p95_m": 174.17,
+  "max_m": 232.26,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    3388.0,
+    3769.0,
+    78.5
+   ],
+   [
+    3807.0,
+    3372.0,
+    141.3
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 79763,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 12,
+  "generated_runs": 7,
+  "mapped_runs": 5,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 1556,
+  "lone_posts_not_on_a_fence_run": 307,
+  "floodlight_poles": 0
+ }
+}

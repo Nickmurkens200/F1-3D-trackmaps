@@ -1,0 +1,147 @@
+{
+ "circuit": "Silverstone Circuit",
+ "id": "gb-1948",
+ "slug": "great-britain",
+ "lap_m": 5888.9,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 11.3,
+  "range_m": 11.3,
+  "max_grade_pct": 7.3,
+  "max_grade_change_pct_per_sample": 1.14,
+  "worst_grade_change_at_m": [
+   3010.0,
+   3012.0,
+   3014.0,
+   3030.0,
+   3032.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.015,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 12.62,
+    "mean_abs_diff_m": 0.69,
+    "max_abs_diff_m": 1.92
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 11.3,
+    "mean_abs_diff_m": 0.04,
+    "max_abs_diff_m": 2.54
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": 1,
+   "rotation_deg": 56.834,
+   "scale": 0.967,
+   "median": 61.545,
+   "p95": 461.371,
+   "max": 478.197
+  },
+  "fastest_laps_used": [
+   [
+    88.111,
+    12
+   ],
+   [
+    88.286,
+    16
+   ],
+   [
+    88.458,
+    44
+   ],
+   [
+    88.481,
+    63
+   ],
+   [
+    88.746,
+    6
+   ],
+   [
+    88.877,
+    1
+   ],
+   [
+    88.893,
+    3
+   ],
+   [
+    89.032,
+    81
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 150.51,
+  "p95_m": 379.23,
+  "max_m": 463.85,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    4227.0,
+    4205.0,
+    352.7
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 52701,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 136,
+  "generated_runs": 38,
+  "mapped_runs": 98,
+  "crossing_track_surface": [
+   [
+    "fence",
+    "OSM",
+    4661.0,
+    -1.12
+   ],
+   [
+    "fence",
+    "OSM",
+    4673.0,
+    -1.65
+   ],
+   [
+    "wall",
+    "OSM",
+    5879.0,
+    -1.23
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "guard_rail",
+    "OSM",
+    3421.0,
+    0.65
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "tecpro",
+    "generated",
+    3359.0
+   ],
+   [
+    "fence",
+    "OSM",
+    3363.0
+   ],
+   [
+    "guard_rail",
+    "OSM",
+    3349.0
+   ]
+  ],
+  "posts_total": 1964,
+  "lone_posts_not_on_a_fence_run": 1218,
+  "floodlight_poles": 0
+ }
+}

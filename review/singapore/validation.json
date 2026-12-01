@@ -1,0 +1,132 @@
+{
+ "circuit": "Marina Bay Street Circuit",
+ "id": "sg-2008",
+ "slug": "singapore",
+ "lap_m": 4954.9,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 4.8,
+  "range_m": 4.8,
+  "max_grade_pct": 12.1,
+  "max_grade_change_pct_per_sample": 2.57,
+  "worst_grade_change_at_m": [
+   1040.0,
+   1038.0,
+   958.0,
+   962.0,
+   966.0
+  ],
+  "steps_over_25cm": [
+   948.0,
+   950.0,
+   952.0,
+   954.0,
+   956.0,
+   958.0,
+   960.0,
+   1018.0,
+   1020.0,
+   1022.0
+  ],
+  "spikes_over_30cm": [
+   460.0,
+   462.0,
+   464.0,
+   962.0,
+   964.0,
+   966.0,
+   1032.0,
+   1034.0,
+   1036.0,
+   1038.0
+  ],
+  "lap_closure_step_m": 0.0,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 55.64,
+    "mean_abs_diff_m": 7.47,
+    "max_abs_diff_m": 28.89
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 5.5,
+    "mean_abs_diff_m": 0.17,
+    "max_abs_diff_m": 3.21
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": 1,
+   "rotation_deg": 92.953,
+   "scale": 0.61,
+   "median": 63.692,
+   "p95": 228.215,
+   "max": 248.688
+  },
+  "fastest_laps_used": [
+   [
+    91.373,
+    3
+   ],
+   [
+    91.427,
+    16
+   ],
+   [
+    91.496,
+    44
+   ],
+   [
+    91.562,
+    12
+   ],
+   [
+    91.712,
+    1
+   ],
+   [
+    91.747,
+    63
+   ],
+   [
+    91.86,
+    81
+   ],
+   [
+    92.225,
+    10
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 415.63,
+  "p95_m": 969.68,
+  "max_m": 1029.93,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    128.0,
+    810.0,
+    52.4
+   ],
+   [
+    820.0,
+    68.0,
+    1029.9
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 40192,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 10,
+  "generated_runs": 7,
+  "mapped_runs": 3,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 1652,
+  "lone_posts_not_on_a_fence_run": 43,
+  "floodlight_poles": 155
+ }
+}

@@ -1,0 +1,60 @@
+{
+ "circuit": "Bahrain International Circuit",
+ "id": "bh-2002",
+ "slug": "bahrain",
+ "lap_m": 5426.8,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 16.7,
+  "range_m": 16.7,
+  "max_grade_pct": 5.0,
+  "max_grade_change_pct_per_sample": 1.42,
+  "worst_grade_change_at_m": [
+   248.0,
+   244.0,
+   240.0,
+   112.0,
+   242.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [
+   240.0,
+   242.0,
+   244.0,
+   246.0,
+   248.0
+  ],
+  "lap_closure_step_m": 0.114,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 23.02,
+    "mean_abs_diff_m": 1.76,
+    "max_abs_diff_m": 6.71
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 16.7,
+    "mean_abs_diff_m": 0.37,
+    "max_abs_diff_m": 2.19
+   }
+  }
+ },
+ "barriers": {
+  "runs": 92,
+  "generated_runs": 34,
+  "mapped_runs": 58,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "tecpro",
+    "generated",
+    2600.0,
+    0.35
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 1810,
+  "lone_posts_not_on_a_fence_run": 1078,
+  "floodlight_poles": 170
+ }
+}

@@ -1,0 +1,222 @@
+{
+ "circuit": "Aut\u00f3dromo Jos\u00e9 Carlos Pace",
+ "id": "br-1940",
+ "slug": "brazil",
+ "lap_m": 4314.3,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 43.3,
+  "range_m": 43.3,
+  "max_grade_pct": 17.4,
+  "max_grade_change_pct_per_sample": 2.28,
+  "worst_grade_change_at_m": [
+   4276.0,
+   4278.0,
+   4274.0,
+   4256.0,
+   4284.0
+  ],
+  "steps_over_25cm": [
+   342.0,
+   344.0,
+   346.0,
+   352.0,
+   364.0,
+   368.0,
+   370.0,
+   372.0,
+   374.0,
+   376.0
+  ],
+  "spikes_over_30cm": [
+   28.0,
+   30.0,
+   32.0,
+   34.0,
+   36.0,
+   38.0,
+   40.0,
+   48.0,
+   50.0,
+   52.0
+  ],
+  "lap_closure_step_m": 0.0,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 44.83,
+    "mean_abs_diff_m": 2.23,
+    "max_abs_diff_m": 7.3
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 43.4,
+    "mean_abs_diff_m": 0.06,
+    "max_abs_diff_m": 2.39
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 42.86,
+    "mean_abs_diff_m": 2.31,
+    "max_abs_diff_m": 13.85
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": -8.84,
+   "scale": 0.983,
+   "median": 18.058,
+   "p95": 103.447,
+   "max": 186.028
+  },
+  "fastest_laps_used": [
+   [
+    86.745,
+    63
+   ],
+   [
+    87.049,
+    30
+   ],
+   [
+    87.218,
+    6
+   ],
+   [
+    87.47,
+    1
+   ],
+   [
+    88.082,
+    16
+   ],
+   [
+    88.095,
+    12
+   ],
+   [
+    88.361,
+    27
+   ],
+   [
+    88.918,
+    23
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 34.08,
+  "p95_m": 97.94,
+  "max_m": 120.74,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    1664.0,
+    2400.0,
+    49.4
+   ],
+   [
+    2404.0,
+    2560.0,
+    35.9
+   ],
+   [
+    2662.0,
+    2828.0,
+    31.3
+   ],
+   [
+    3096.0,
+    3292.0,
+    28.2
+   ],
+   [
+    3514.0,
+    1626.0,
+    79.7
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 106263,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 77,
+  "generated_runs": 20,
+  "mapped_runs": 57,
+  "crossing_track_surface": [
+   [
+    "fence",
+    "OSM",
+    972.0,
+    -1.17
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "wall",
+    "OSM",
+    968.0,
+    0.13
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "tecpro",
+    "generated",
+    690.0
+   ],
+   [
+    "tecpro",
+    "generated",
+    2190.0
+   ],
+   [
+    "fence",
+    "generated",
+    2188.0
+   ],
+   [
+    "fence",
+    "OSM",
+    690.0
+   ],
+   [
+    "fence",
+    "OSM",
+    498.0
+   ],
+   [
+    "fence",
+    "OSM",
+    686.0
+   ],
+   [
+    "fence",
+    "OSM",
+    682.0
+   ],
+   [
+    "wall",
+    "OSM",
+    710.0
+   ],
+   [
+    "fence",
+    "OSM",
+    434.0
+   ],
+   [
+    "fence",
+    "OSM",
+    502.0
+   ],
+   [
+    "fence",
+    "OSM",
+    718.0
+   ]
+  ],
+  "posts_total": 1438,
+  "lone_posts_not_on_a_fence_run": 890,
+  "floodlight_poles": 0
+ }
+}

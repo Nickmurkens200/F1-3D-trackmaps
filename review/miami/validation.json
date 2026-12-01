@@ -1,0 +1,110 @@
+{
+ "circuit": "Miami International Autodrome",
+ "id": "us-2022",
+ "slug": "miami",
+ "lap_m": 5417.0,
+ "elevation_source": "dem",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 0.76,
+  "range_m": 0.76,
+  "max_grade_pct": 2.9,
+  "max_grade_change_pct_per_sample": 0.33,
+  "worst_grade_change_at_m": [
+   3513.0,
+   3515.0,
+   3511.0,
+   3517.0,
+   3509.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.001,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 2.65,
+    "mean_abs_diff_m": 0.09,
+    "max_abs_diff_m": 1.59
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 3.55,
+    "mean_abs_diff_m": 0.26,
+    "max_abs_diff_m": 2.92
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": 0.336,
+   "scale": 1.003,
+   "median": 6.572,
+   "p95": 134.113,
+   "max": 208.376
+  },
+  "fastest_laps_used": [
+   [
+    87.798,
+    12
+   ],
+   [
+    87.964,
+    3
+   ],
+   [
+    88.143,
+    16
+   ],
+   [
+    88.183,
+    1
+   ],
+   [
+    88.197,
+    63
+   ],
+   [
+    88.319,
+    44
+   ],
+   [
+    88.332,
+    81
+   ],
+   [
+    88.762,
+    43
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 2.95,
+  "p95_m": 6.07,
+  "max_m": 8.49,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
+  "pit_lane": {
+   "f1_samples": 80934,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 4,
+  "generated_runs": 4,
+  "mapped_runs": 0,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "wall",
+    "generated",
+    316.0
+   ],
+   [
+    "fence",
+    "generated",
+    316.0
+   ]
+  ],
+  "posts_total": 1806,
+  "lone_posts_not_on_a_fence_run": 0,
+  "floodlight_poles": 0
+ }
+}

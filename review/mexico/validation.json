@@ -1,0 +1,169 @@
+{
+ "circuit": "Aut\u00f3dromo Hermanos Rodr\u00edguez",
+ "id": "mx-1962",
+ "slug": "mexico",
+ "lap_m": 4317.8,
+ "elevation_source": "dem-calibrated",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 2.8,
+  "range_m": 2.8,
+  "max_grade_pct": 2.3,
+  "max_grade_change_pct_per_sample": 0.47,
+  "worst_grade_change_at_m": [
+   1280.0,
+   1284.0,
+   1282.0,
+   1278.0,
+   1276.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.004,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 29.18,
+    "mean_abs_diff_m": 3.07,
+    "max_abs_diff_m": 15.51
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 2.69,
+    "mean_abs_diff_m": 0.56,
+    "max_abs_diff_m": 2.51
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": -0.009,
+   "scale": 1.004,
+   "median": 9.182,
+   "p95": 173.448,
+   "max": 292.611
+  },
+  "fastest_laps_used": [
+   [
+    76.514,
+    44
+   ],
+   [
+    76.523,
+    63
+   ],
+   [
+    76.633,
+    16
+   ],
+   [
+    76.692,
+    3
+   ],
+   [
+    76.707,
+    12
+   ],
+   [
+    76.728,
+    1
+   ],
+   [
+    76.9,
+    6
+   ],
+   [
+    77.029,
+    30
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 3.28,
+  "p95_m": 6.73,
+  "max_m": 10.73,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    3624.0,
+    3706.0,
+    10.7
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 230230,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 64,
+  "generated_runs": 34,
+  "mapped_runs": 30,
+  "crossing_track_surface": [
+   [
+    "wall",
+    "OSM",
+    4106.0,
+    -0.76
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "wall",
+    "OSM",
+    994.0,
+    0.64
+   ],
+   [
+    "wall",
+    "OSM",
+    2446.0,
+    -0.26
+   ],
+   [
+    "wall",
+    "OSM",
+    2728.0,
+    0.47
+   ],
+   [
+    "wall",
+    "OSM",
+    3436.0,
+    0.66
+   ],
+   [
+    "wall",
+    "OSM",
+    3466.0,
+    0.41
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [
+   [
+    "tecpro",
+    "generated",
+    324.0
+   ],
+   [
+    "tecpro",
+    "generated",
+    4190.0
+   ],
+   [
+    "fence",
+    "generated",
+    320.0
+   ],
+   [
+    "fence",
+    "generated",
+    4204.0
+   ],
+   [
+    "wall",
+    "OSM",
+    192.0
+   ]
+  ],
+  "posts_total": 1440,
+  "lone_posts_not_on_a_fence_run": 936,
+  "floodlight_poles": 0
+ }
+}

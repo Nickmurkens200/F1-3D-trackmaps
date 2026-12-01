@@ -1,0 +1,130 @@
+{
+ "circuit": "Las Vegas Strip Circuit",
+ "id": "us-2023",
+ "slug": "las-vegas",
+ "lap_m": 6243.9,
+ "elevation_source": "dem",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 15.65,
+  "range_m": 15.65,
+  "max_grade_pct": 2.5,
+  "max_grade_change_pct_per_sample": 0.1,
+  "worst_grade_change_at_m": [
+   2528.0,
+   2530.0,
+   2534.0,
+   2532.0,
+   2536.0
+  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.026,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 15.92,
+    "mean_abs_diff_m": 0.03,
+    "max_abs_diff_m": 0.18
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 15.13,
+    "mean_abs_diff_m": 3.8,
+    "max_abs_diff_m": 8.27
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": 1,
+   "rotation_deg": -15.842,
+   "scale": 0.854,
+   "median": 272.706,
+   "p95": 820.54,
+   "max": 905.24
+  },
+  "fastest_laps_used": [
+   [
+    93.893,
+    12
+   ],
+   [
+    94.151,
+    3
+   ],
+   [
+    94.224,
+    63
+   ],
+   [
+    94.244,
+    1
+   ],
+   [
+    94.559,
+    10
+   ],
+   [
+    94.592,
+    6
+   ],
+   [
+    94.668,
+    41
+   ],
+   [
+    94.763,
+    81
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 158.69,
+  "p95_m": 413.26,
+  "max_m": 451.08,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    3788.0,
+    3774.0,
+    440.4
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 38786,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 9,
+  "generated_runs": 6,
+  "mapped_runs": 3,
+  "crossing_track_surface": [
+   [
+    "wall",
+    "generated",
+    2134.0,
+    -0.93
+   ],
+   [
+    "fence",
+    "generated",
+    2134.0,
+    -0.83
+   ],
+   [
+    "wall",
+    "generated",
+    1432.0,
+    -0.63
+   ],
+   [
+    "fence",
+    "generated",
+    1432.0,
+    -0.54
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 2082,
+  "lone_posts_not_on_a_fence_run": 78,
+  "floodlight_poles": 196
+ }
+}

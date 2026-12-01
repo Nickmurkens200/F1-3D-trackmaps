@@ -1,0 +1,222 @@
+{
+ "circuit": "Circuit Gilles-Villeneuve",
+ "id": "ca-1978",
+ "slug": "canada",
+ "lap_m": 4368.2,
+ "elevation_source": "lidar",
+ "elevation": {
+  "min_m": 0.0,
+  "max_m": 8.7,
+  "range_m": 8.7,
+  "max_grade_pct": 10.4,
+  "max_grade_change_pct_per_sample": 2.14,
+  "worst_grade_change_at_m": [
+   3128.0,
+   3124.0,
+   3126.0,
+   3048.0,
+   3050.0
+  ],
+  "steps_over_25cm": [
+   3106.0,
+   3108.0
+  ],
+  "spikes_over_30cm": [
+   76.0,
+   78.0,
+   80.0,
+   82.0,
+   676.0,
+   678.0,
+   680.0,
+   750.0,
+   752.0,
+   754.0
+  ],
+  "lap_closure_step_m": 0.114,
+  "vs_sources": {
+   "Terrain DEM (AWS Terrain Tiles, surface model)": {
+    "source_range_m": 6.04,
+    "mean_abs_diff_m": 1.76,
+    "max_abs_diff_m": 6.84
+   },
+   "Sketchfab reference model": {
+    "source_range_m": 8.8,
+    "mean_abs_diff_m": 0.13,
+    "max_abs_diff_m": 2.4
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 5.2,
+    "mean_abs_diff_m": 1.45,
+    "max_abs_diff_m": 4.18
+   }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": 1.022,
+   "scale": 1.008,
+   "median": 8.973,
+   "p95": 175.184,
+   "max": 341.004
+  },
+  "fastest_laps_used": [
+   [
+    72.578,
+    63
+   ],
+   [
+    72.646,
+    12
+   ],
+   [
+    72.729,
+    1
+   ],
+   [
+    72.781,
+    81
+   ],
+   [
+    72.868,
+    44
+   ],
+   [
+    72.907,
+    3
+   ],
+   [
+    72.935,
+    6
+   ],
+   [
+    72.976,
+    16
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 2.94,
+  "p95_m": 6.39,
+  "max_m": 9.52,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    132.0,
+    204.0,
+    9.5
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 68194,
+   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+  }
+ },
+ "barriers": {
+  "runs": 67,
+  "generated_runs": 30,
+  "mapped_runs": 37,
+  "crossing_track_surface": [
+   [
+    "jersey_barrier",
+    "OSM",
+    1258.0,
+    -0.96
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    1126.0,
+    -0.67
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    3686.0,
+    -0.47
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    2672.0,
+    -0.34
+   ],
+   [
+    "guard_rail",
+    "OSM",
+    1218.0,
+    -1.03
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    2110.0,
+    -0.58
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    2398.0,
+    -0.31
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    2472.0,
+    -0.99
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    3432.0,
+    -0.45
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    3880.0,
+    -0.56
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    4012.0,
+    -0.34
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    3470.0,
+    -0.43
+   ]
+  ],
+  "closer_than_0.8m_to_track_edge": [
+   [
+    "jersey_barrier",
+    "OSM",
+    4098.0,
+    0.71
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    2704.0,
+    -0.17
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    260.0,
+    -0.08
+   ],
+   [
+    "guard_rail",
+    "OSM",
+    736.0,
+    0.46
+   ]
+  ],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 1456,
+  "lone_posts_not_on_a_fence_run": 1002,
+  "floodlight_poles": 0
+ }
+}
