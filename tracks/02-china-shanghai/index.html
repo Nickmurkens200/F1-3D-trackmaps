@@ -52,7 +52,7 @@ sun.shadow.normalBias = 0.6;
 world.add(sun); world.add(sun.target);
 
 let size = 1000, center = new THREE.Vector3();
-window.viewer = { camera, controls, get center() { return center; } };
+window.viewer = { camera, controls, get center() { return center; }, groundAt(x, z) { const rc = new THREE.Raycaster(new THREE.Vector3(x, 5000, z), new THREE.Vector3(0, -1, 0)); const hit = rc.intersectObjects(world.children, true).find(h => ['Terrain','Track'].includes(h.object.name)); return hit ? hit.point.y : center.y; } };
 new GLTFLoader().load('track.glb', (gltf) => {
   const model = gltf.scene;
   model.traverse((o) => { if (o.isMesh) { o.castShadow = !['Terrain', 'Water', 'Track', 'TrackMarkings', 'Roads', 'Parking', 'TerrainSides'].includes(o.name); o.receiveShadow = true; } });
