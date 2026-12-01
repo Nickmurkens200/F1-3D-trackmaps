@@ -4,6 +4,8 @@ A low-poly, stylised 3D map of every circuit on the 2026 F1 calendar, plus Bahra
 "Bahrain GP in Malaysia" at Sepang (Sepang is included too). Each map is a standard **glTF 2.0 binary (`track.glb`)** that loads in
 Blender, Unity, Unreal, Godot, three.js and so on, and comes with a small WebXR viewer (`index.html`) for watching it in VR.
 
+**Watch online / in VR:** https://nickmurkens200.github.io/F1-3D-trackmaps/
+
 ## Folder layout
 
 ```
