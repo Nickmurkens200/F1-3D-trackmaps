@@ -2,7 +2,7 @@ lap pieces: 1 (closed: 1), total 6.188 km; pit pieces: 1
 buildings: 426, grandstands: 0
 OSM barriers near track: 201 m
 generated TecPro barriers + debris fence
-trees: 4578 (spacing 8.0 m)
+trees: 3971 (spacing 8.0 m)
 parked cars: 1800
-triangles: 512059
-size_mb: 31.7
+triangles: 498705
+size_mb: 30.5
