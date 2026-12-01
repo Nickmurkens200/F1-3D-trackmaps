@@ -1,7 +1,8 @@
 lap pieces: 1 (closed: 1), total 5.401 km; pit pieces: 1
+track heights from reference model: 2581/2702 points
 buildings: 195, grandstands: 9
 OSM barriers near track: 9669 m
-trees: 2615 (spacing 8.0 m)
+trees: 2598 (spacing 8.0 m)
 parked cars: 1800
-triangles: 372126
+triangles: 371632
 size_mb: 22.6
