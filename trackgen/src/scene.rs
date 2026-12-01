@@ -20,6 +20,7 @@ pub struct Ctx<'a> {
     /// track height profile measured from the reference model: (x, n) -> height
     pub ref_prof: Vec<(P2, f64)>,
     pub sea: Option<f64>,
+    pub street: bool,
     pub lu: Vec<u8>,
 }
 
@@ -310,7 +311,11 @@ pub fn build_tracks(cx: &mut Ctx, raw_h: &Heightfield) {
             let blend: Vec<f64> = smooth(&have.iter().map(|b| if *b { 1.0 } else { 0.0 }).collect::<Vec<_>>(), l.closed, 10, 2);
             let mixed: Vec<f64> = (0..n).map(|i| l.h[i] * (1.0 - blend[i]) + nh[i] * blend[i]).collect();
             let mixed: Vec<f64> = (0..n).map(|i| if have[i] { nh[i] } else { mixed[i] }).collect();
-            l.h = smooth(&mixed, l.closed, 4, 2);
+            let n2 = mixed.len();
+            let med: Vec<f64> = (0..n2).map(|i| {
+                let mut v: Vec<f64> = (-15i64..=15).map(|d| { let j = i as i64 + d; mixed[if l.closed { j.rem_euclid(n2 as i64) } else { j.clamp(0, n2 as i64 - 1) } as usize] }).collect();
+                v.sort_by(|a, b| a.partial_cmp(b).unwrap()); v[v.len() / 2] }).collect();
+            l.h = smooth(&med, l.closed, 8, 3);
         }
         cx.log.push(format!("track heights from reference model: {used}/{total} points"));
     }
@@ -388,9 +393,13 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
             let (i, j) = (s, (s + 1) % n);
             if dist(t.p[i], t.p[j]) > 12.0 { continue; }
             let col = if t.pit { pit_asphalt } else { asphalt };
-            road.up_quad(at(i, -hw, 0.22), at(j, -hw, 0.22), at(j, hw, 0.22), at(i, hw, 0.22), col);
+            let lift = if t.pit { 0.18 } else { 0.22 };
+            road.up_quad(at(i, -hw, lift), at(j, -hw, lift), at(j, hw, lift), at(i, hw, lift), col);
+            // where a pit lane runs onto the race track, the race track's surface and lines win
+            let on_lap = |q: P2| cx.tracks.iter().filter(|o| !o.pit).any(|o| o.p.iter().any(|m| dist(*m, q) < o.width / 2.0 + 0.6));
             // white edge lines
             for sgn in [-1.0, 1.0] {
+                if t.pit && (on_lap((t.p[i].0 + perps[i].0 * sgn * (hw - 0.3), t.p[i].1 + perps[i].1 * sgn * (hw - 0.3))) || on_lap((t.p[j].0 + perps[j].0 * sgn * (hw - 0.3), t.p[j].1 + perps[j].1 * sgn * (hw - 0.3)))) { continue; }
                 paint.up_quad(at(i, sgn * (hw - 0.45), 0.25), at(j, sgn * (hw - 0.45), 0.25), at(j, sgn * (hw - 0.2), 0.25), at(i, sgn * (hw - 0.2), 0.25), white);
             }
             // bridge sides
@@ -425,6 +434,8 @@ pub fn track_meshes(cx: &mut Ctx) -> (Mesh, Mesh, Mesh) {
                 } if side != 0.0 { break; } }
                 if side == 0.0 { prev = None; continue; }
                 let sgn = side.signum();
+                let wq = (q.0 + perps[i].0 * sgn * (hw + 0.6), q.1 + perps[i].1 * sgn * (hw + 0.6));
+                if cx.tracks.iter().filter(|o| !o.pit).any(|o| o.p.iter().any(|m| dist(*m, wq) < o.width / 2.0 + 1.5)) { prev = None; continue; }
                 let p3 = at(i, sgn * (hw + 0.6), 0.0);
                 if let Some(pv) = prev { walls.wall(pv, p3, 0.5, 1.3, concrete, concrete); }
                 prev = Some(p3);
@@ -479,10 +490,11 @@ pub fn barriers(cx: &mut Ctx, m: &mut Mesh) {
         if !["guard_rail", "wall", "fence", "jersey_barrier", "retaining_wall", "tyres", "kerb_barrier"].contains(&kind) { continue; }
         let pts = resample(&wy.pts, 3.0);
         let near = pts.iter().any(|p| cx.track_dist(*p) < 60.0);
-        if !near { continue; }
+        if !near || pts.iter().any(|p| cx.track_dist(*p) < 35.0) { continue; }
         for (k, s) in pts.windows(2).enumerate() {
             let (a, e) = (s[0], s[1]);
             if !cx.inside(a) { continue; }
+            if cx.track_dist(a) < 0.8 || cx.track_dist(e) < 0.8 || cx.track_dist(((a.0 + e.0) / 2.0, (a.1 + e.1) / 2.0)) < 0.8 { continue; }
             let (ha, he) = (cx.h(a.0, a.1) - b, cx.h(e.0, e.1) - b);
             let (pa, pe) = (w(a.0, a.1, ha), w(e.0, e.1, he));
             match kind {
@@ -495,39 +507,71 @@ pub fn barriers(cx: &mut Ctx, m: &mut Mesh) {
             }
         }
     }
-    let lap: f64 = cx.tracks.iter().filter(|t| !t.pit).map(|t| polyline_len(&t.p)).sum();
-    cx.log.push(format!("OSM barriers near track: {:.0} m", total));
-    if !cx.cfg.build.auto_barriers || total > lap * 0.6 { return; }
-    // generated barriers: TecPro line + debris fence on both sides of the lap
-    let off0 = cx.cfg.build.auto_barrier_offset;
+    cx.log.push(format!("OSM barriers kept (away from the circuit): {:.0} m", total));
+    race_barriers(cx, m, &tec, conc, fence);
+}
+
+/// Race-weekend barriers: a continuous wall line along both sides of the lap. Street circuits get
+/// concrete walls with sponsor banners close to the asphalt; permanent circuits get the same behind
+/// run-off. Outside of tight corners get TecPro blocks. Every wall carries a debris fence.
+fn race_barriers(cx: &mut Ctx, m: &mut Mesh, tec: &[[f32; 3]], conc: [f32; 3], fence: [f32; 3]) {
+    let street = cx.street;
+    let base_off = cx.cfg.build.barrier_offset.unwrap_or(if street { 4.0 } else { 11.0 });
+    let runoff_max = if street { 14.0 } else { 40.0 };
     let tracks = cx.tracks.clone();
+    let pits: Vec<&TrackLine> = tracks.iter().filter(|t| t.pit).collect();
+    let near_pit = |q: P2| pits.iter().any(|t| t.p.iter().any(|m| dist(*m, q) < t.width / 2.0 + 2.5));
+    let b = cx.base;
+    let mut total = 0.0;
     for t in tracks.iter().filter(|t| !t.pit) {
-        let n = t.p.len();
+        let n = t.p.len(); if n < 10 { continue; }
+        let hw = t.width / 2.0;
+        let k: Vec<f64> = (0..n).map(|i| curvature(&t.p, i, t.closed, 10)).collect();
+        let k = smooth(&k, t.closed, 6, 2);
         for sgn in [-1.0f64, 1.0] {
-            let mut prev: Option<(V3, usize)> = None;
-            for i in (0..n).step_by(2) {
-                let d = tangent(&t.p, i, t.closed); let pp = (-d.1, d.0);
-                let k = curvature(&t.p, i, t.closed, 8);
-                let outside = k * sgn < 0.0; // turning away from this side
-                let off = t.width / 2.0 + off0 + if outside { (k.abs() * 2500.0).min(25.0) } else { 0.0 };
-                let q = (t.p[i].0 + pp.0 * sgn * off, t.p[i].1 + pp.1 * sgn * off);
-                let ok = cx.inside(q) && cx.track_dist(q) > off0 * 0.6 && !cx.buildings.iter().any(|r| point_in_poly(q, r));
-                if !ok { prev = None; continue; }
-                let p3 = w(q.0, q.1, cx.h(q.0, q.1) - b);
-                if let Some((pv, pi)) = prev {
-                    if dist((pv[0], -pv[2]), q) < 8.0 {
-                        m.wall(pv, p3, 0.7, 1.0, tec[(pi / 2) % tec.len()], tec[(pi / 2) % tec.len()]);
-                        // debris fence posts behind
-                        let f = (q.0 + pp.0 * sgn * 1.5, q.1 + pp.1 * sgn * 1.5);
-                        let fp = w(f.0, f.1, cx.h(f.0, f.1) - b);
-                        if i % 4 == 0 { m.wall(fp, add(fp, mul(norm([d.0, 0.0, -d.1]), 0.12)), 0.12, 3.5, fence, fence); }
+            let raw: Vec<f64> = (0..n).map(|i| { let out = k[i] * sgn < 0.0; hw + base_off + if out { (k[i].abs() * if street { 900.0 } else { 3000.0 }).min(runoff_max) } else { 0.0 } }).collect();
+            let off = smooth(&raw, t.closed, 20, 3);
+            let pts: Vec<P2> = (0..n).map(|i| { let d = tangent(&t.p, i, t.closed); (t.p[i].0 - d.1 * sgn * off[i], t.p[i].1 + d.0 * sgn * off[i]) }).collect();
+            // keep only points that stay clear of all asphalt and the pit lane
+            let keep: Vec<bool> = (0..n).map(|i| { let q = pts[i];
+                cx.inside(q) && cx.track_dist(q) > base_off * 0.6 && !near_pit(q) && !cx.buildings.iter().any(|r| point_in_poly(q, r)) }).collect();
+            // smooth the wall line itself and build it in runs
+            let mut run: Vec<(P2, f64)> = vec![];
+            let flush = |run: &mut Vec<(P2, f64)>, m: &mut Mesh, total: &mut f64| {
+                if run.len() >= 4 {
+                    let xs: Vec<f64> = smooth(&run.iter().map(|r| r.0 .0).collect::<Vec<_>>(), false, 2, 2);
+                    let ys: Vec<f64> = smooth(&run.iter().map(|r| r.0 .1).collect::<Vec<_>>(), false, 2, 2);
+                    let mut acc = 0.0f64;
+                    for s in 0..run.len() - 1 {
+                        let (a, e) = ((xs[s], ys[s]), (xs[s + 1], ys[s + 1]));
+                        let l = dist(a, e); if l > 6.0 { continue; }
+                        let (ha, he) = (cx.h(a.0, a.1) - b, cx.h(e.0, e.1) - b);
+                        let (pa, pe) = (w(a.0, a.1, ha), w(e.0, e.1, he));
+                        let curvy = run[s].1.abs() > 1.0 / 110.0;
+                        if curvy {
+                            // TecPro blocks: chunky, alternating colours
+                            let c = tec[((acc / 2.0) as usize) % tec.len()];
+                            m.wall(pa, pe, 1.0, 1.0, c, scale(c, 0.85));
+                        } else {
+                            // concrete wall dressed with sponsor banners (12 m panels)
+                            let c = tec[((acc / 12.0) as usize) % tec.len()];
+                            m.wall(pa, pe, 0.55, 1.05, c, conc);
+                        }
+                        // debris fence: posts every ~4 m and two rails
+                        if (acc / 4.0).floor() != ((acc + l) / 4.0).floor() { m.wall(pa, add(pa, mul(norm(sub(pe, pa)), 0.12)), 0.12, 4.2, fence, fence); }
+                        m.wall(add(pa, [0.0, 4.1, 0.0]), add(pe, [0.0, 4.1, 0.0]), 0.06, 0.08, fence, fence);
+                        m.wall(add(pa, [0.0, 2.6, 0.0]), add(pe, [0.0, 2.6, 0.0]), 0.04, 0.05, fence, fence);
+                        acc += l; *total += l;
                     }
                 }
-                prev = Some((p3, i));
-            }
+                run.clear();
+            };
+            let start = if t.closed { (0..n).find(|i| !keep[*i]).unwrap_or(0) } else { 0 };
+            for kk in 0..n { let i = (start + kk) % n; if keep[i] { run.push((pts[i], k[i])); } else { flush(&mut run, m, &mut total); } }
+            flush(&mut run, m, &mut total);
         }
     }
-    cx.log.push("generated TecPro barriers + debris fence".into());
+    cx.log.push(format!("race barriers: {:.1} km ({})", total / 1000.0, if street { "street circuit walls" } else { "permanent circuit" }));
 }
 
 // ---------------------------------------------------------------- buildings

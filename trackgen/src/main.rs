@@ -109,7 +109,10 @@ fn build(dir: &Path, root: &Path) -> Result<()> {
         } }
     }
     let raw = Heightfield { x0: hf.x0, n0: hf.n0, res: hf.res, nx: hf.nx, ny: hf.ny, h: hf.h.clone() };
-    let mut cx = Ctx { cfg: &cfg, proj, osm: &osm, hf, img: &img, ext: (xa, na, xb, nb), base: 0.0, tracks: vec![], hash: Default::default(), buildings: vec![], log: vec![], ref_prof: vec![], sea: None, lu: vec![] };
+    let mut cx = Ctx { cfg: &cfg, proj, osm: &osm, hf, img: &img, ext: (xa, na, xb, nb), base: 0.0, tracks: vec![], hash: Default::default(), buildings: vec![], log: vec![], ref_prof: vec![], sea: None, lu: vec![], street: false };
+    // street circuit = most of the lap runs on public roads
+    let road_ways = cfg.raceway_way_ids.iter().filter(|id| osm.ways.get(id).map(|w| w.tag("highway") != Some("raceway")).unwrap_or(false)).count();
+    cx.street = cfg.build.street_circuit.unwrap_or(road_ways * 2 > cfg.raceway_way_ids.len().max(1));
     if let Ok(t) = std::fs::read_to_string(dir.join("sketchfab-reference/track-profile.json")) {
         if let Ok(v) = serde_json::from_str::<Vec<[f64; 3]>>(&t) { cx.ref_prof = v.iter().map(|p| ((p[0], p[1]), p[2])).collect(); }
     }
@@ -117,6 +120,9 @@ fn build(dir: &Path, root: &Path) -> Result<()> {
     // export the lap centre line (local metres + scan height) for aligning reference models
     let cl: Vec<[f64; 3]> = cx.tracks.iter().filter(|t| !t.pit).flat_map(|t| t.p.iter().zip(t.h.iter()).map(|(p, h)| [p.0, p.1, *h])).collect();
     std::fs::write(dir.join("centerline.json"), serde_json::to_string(&cl)?)?;
+    let dbg: Vec<serde_json::Value> = cx.tracks.iter().map(|t| serde_json::json!({"pit": t.pit, "closed": t.closed, "width": t.width,
+        "pts": t.p.iter().zip(t.h.iter()).map(|(p, h)| [(p.0 * 10.0).round() / 10.0, (p.1 * 10.0).round() / 10.0, (h * 100.0).round() / 100.0]).collect::<Vec<_>>()})).collect();
+    std::fs::write(dir.join("tracklines.json"), serde_json::to_string(&dbg)?)?;
     scene::stamp_tracks(&mut cx);
     let levels = scene::carve_water(&mut cx);
     // sea: level measured along the coastline (Baku is ~28 m below sea level!), then carve only

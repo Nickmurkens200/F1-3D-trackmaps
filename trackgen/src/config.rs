@@ -117,6 +117,10 @@ pub struct Build {
     pub max_cars: usize,
     /// generate TecPro barriers when OSM has too few barriers
     pub auto_barriers: bool,
+    /// distance from the track edge to the wall (default: 4 m street circuits, 11 m permanent)
+    pub barrier_offset: Option<f64>,
+    /// force street (true) / permanent (false) circuit style
+    pub street_circuit: Option<bool>,
     pub auto_barrier_offset: f64,
     /// imagery zoom level used for colour sampling
     pub imagery_zoom: u32,
@@ -147,6 +151,8 @@ impl Default for Build {
             kerb_radius: 160.0,
             max_cars: 1800,
             auto_barriers: true,
+            barrier_offset: None,
+            street_circuit: None,
             auto_barrier_offset: 14.0,
             imagery_zoom: 17,
             dem_zoom: 14,
