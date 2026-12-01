@@ -2,3 +2,5 @@
 /trackgen/target
 /cache
 *.zip
+review/*.log
+review/*.err

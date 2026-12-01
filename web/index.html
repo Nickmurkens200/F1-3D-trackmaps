@@ -391,6 +391,7 @@ const erode = (a, w) => { const n = a.length, o = new Float64Array(n); for (let 
 
 // ------------------------------------------------------------------ world state
 let world = null; // current circuit build
+let DBG = {}; // review export: what buildWorld placed (read-only, used by tools/review)
 
 
 function disposeWorld() {
@@ -407,6 +408,7 @@ const OFFICIAL_RANGE = { 'be-1925':102.2, 'at-1969':63.5, 'br-1940':43, 'mc-1929
 const BANKING = { 'nl-1948':[[854, 992, 19], [3704, 3974, 18]], 'es-2026':[[2260, 2740, 13.5]] };
 function buildWorld(meta, osm, dem, lid) {
   disposeWorld();
+  DBG = { gen: [], mapped: [], posts: [], lights: [], kerbs: [], piers: [] };
   seed = [...meta.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7);
   const T = window.TRACKS[meta.id];
   const P = buildPath(T.p, 2), n = P.n, W = meta.W;
@@ -510,6 +512,7 @@ function buildWorld(meta, osm, dem, lid) {
     for (const s of [1, -1]) kerbGeos.push(strip(P, idx, i => [[s * (W - .02), .012], [s * (W + .35), .05], [s * (W + 1.3), .05], [s * (W + 1.5), .01]], { flip: s < 0, uv: (lat, h, sv) => [Math.abs(lat), sv / 3] }));
   }
   if (kerbGeos.length) add(mergeGeometries(kerbGeos), MAT.kerb);
+  DBG.kerbs = ranges(kerbMask).filter(([a, b]) => b - a >= 4);
 
   // ---- run-off / verges with surface types
   const gC = new THREE.Color(B.grass), gravel = new THREE.Color(0xcbb894), runoff = new THREE.Color(0x6a6b6e), pave = new THREE.Color(0x9c9a94), sand = new THREE.Color(0xd2b27c);
@@ -533,16 +536,16 @@ function buildWorld(meta, osm, dem, lid) {
   const wallMat = street || semi ? MAT.wall : MAT.tecpro, wallH = street || semi ? 1.05 : 1.1;
   for (const s of [1, -1]) {
     const Bs = s > 0 ? BL : BR, cov = s > 0 ? covL : covR, fen = s > 0 ? fenL : fenR;
-    for (const [a, b] of ranges(Array.from(cov, v => !v))) { if (b - a < 2) continue; const idx = loopIdx(n, a, b);
+    for (const [a, b] of ranges(Array.from(cov, v => !v))) { if (b - a < 2) continue; const idx = loopIdx(n, a, b); DBG.gen.push({ side: s, kind: street || semi ? 'wall' : 'tecpro', a, b, off: idx.map(i => +Bs[i].toFixed(2)) });
       add(strip(P, idx, i => [[s * Bs[i], -.05], [s * Bs[i], wallH], [s * (Bs[i] + .45), wallH], [s * (Bs[i] + .45), -.05]], { flip: s < 0, uv: (lat, h, sv, k) => [sv / (street || semi ? 24 : 16), k === 0 ? 0 : k === 1 ? 1 : k === 2 ? 1 : 0] }), wallMat, true); }
-    for (const [a, b] of ranges(Array.from(cov, (v, i) => !v && !fen[i]))) { if (b - a < 2) continue;
+    for (const [a, b] of ranges(Array.from(cov, (v, i) => !v && !fen[i]))) { if (b - a < 2) continue; DBG.gen.push({ side: s, kind: 'fence', a, b, off: loopIdx(n, a, b).map(i => +(Bs[i] + .3).toFixed(2)) });
       add(strip(P, loopIdx(n, a, b), i => [[s * (Bs[i] + .3), wallH], [s * (Bs[i] + .05), wallH + 3.4]], { uv: (lat, h, sv) => [sv / .7, h / .7] }), MAT.fence); }
   }
   // mapped barriers as 3D
   if (mapped.length) {
     const kinds = { wall:[1.1, 'wall'], jersey_barrier:[.9, 'concrete'], concrete:[.9, 'concrete'], retaining_wall:[1.3, 'concrete'], guard_rail:[.8, 'steel'], safety_fence:[.8, 'steel'], tyres:[1, 'tyre'], fence:[3.5, 'fence'] };
     const geo = { wall:[], concrete:[], steel:[], tyre:[], fence:[] };
-    for (const e of mapped) { const kind = e.c.slice(4), [hgt, m] = kinds[kind] || [1, 'concrete']; for (const [, f] of e.r) {
+    for (const e of mapped) { const kind = e.c.slice(4), [hgt, m] = kinds[kind] || [1, 'concrete']; for (const [, f] of e.r) { DBG.mapped.push({ kind, pts: Array.from(f, v => +v.toFixed(2)) });
       const pos = [], uv = []; let acc = 0;
       for (let k = 0; k + 3 < f.length; k += 2) { const ax = f[k], az = f[k + 1], bx = f[k + 2], bz = f[k + 3], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
         const ya = H(ax, az), yb = H(bx, bz), [dd] = nearest((ax + bx) / 2, (az + bz) / 2, 60), hh = kind === 'fence' ? (dd < 25 ? 3.5 : 2) : hgt;
@@ -557,7 +560,7 @@ function buildWorld(meta, osm, dem, lid) {
   {
     const postG = new THREE.CylinderGeometry(.06, .06, 4.6, 6); postG.translate(0, 2.3, 0);
     const cnt = Math.ceil(n / 3) * 2, im = new THREE.InstancedMesh(postG, MAT.steel, cnt), m4 = new THREE.Matrix4(); let c = 0;
-    for (let i = 0; i < n; i += 3) for (const s of [1, -1]) { const b = (s > 0 ? BL : BR)[i] + .25; m4.makeTranslation(P.x[i] + P.nx[i] * s * b, P.y[i], P.z[i] + P.nz[i] * s * b); im.setMatrixAt(c++, m4); }
+    for (let i = 0; i < n; i += 3) for (const s of [1, -1]) { const b = (s > 0 ? BL : BR)[i] + .25; m4.makeTranslation(P.x[i] + P.nx[i] * s * b, P.y[i], P.z[i] + P.nz[i] * s * b); im.setMatrixAt(c++, m4); DBG.posts.push([+(P.x[i] + P.nx[i] * s * b).toFixed(2), +(P.z[i] + P.nz[i] * s * b).toFixed(2), i, s]); }
     im.count = c; im.castShadow = true; group.add(im);
   }
 
@@ -751,7 +754,7 @@ function buildWorld(meta, osm, dem, lid) {
     const poleG = new THREE.CylinderGeometry(.18, .25, 16, 6); poleG.translate(0, 8, 0);
     const headG = new THREE.BoxGeometry(1.6, .5, 2.2); headG.translate(0, 16.2, 0);
     const cnt = Math.ceil(n / 16), pole = new THREE.InstancedMesh(poleG, MAT.steel, cnt), head = new THREE.InstancedMesh(headG, MAT.lamp, cnt), m4 = new THREE.Matrix4(); let c = 0;
-    for (let i = 0; i < n; i += 16) { const s = (i / 16) % 2 ? 1 : -1, b = (s > 0 ? BL : BR)[i] + 2.2; m4.makeTranslation(P.x[i] + P.nx[i] * s * b, P.y[i], P.z[i] + P.nz[i] * s * b); pole.setMatrixAt(c, m4); head.setMatrixAt(c, m4); c++; }
+    for (let i = 0; i < n; i += 16) { const s = (i / 16) % 2 ? 1 : -1, b = (s > 0 ? BL : BR)[i] + 2.2; m4.makeTranslation(P.x[i] + P.nx[i] * s * b, P.y[i], P.z[i] + P.nz[i] * s * b); DBG.lights.push([+(P.x[i] + P.nx[i] * s * b).toFixed(2), +(P.z[i] + P.nz[i] * s * b).toFixed(2)]); pole.setMatrixAt(c, m4); head.setMatrixAt(c, m4); c++; }
     pole.count = head.count = c; group.add(pole, head);
   }
 
@@ -831,6 +834,7 @@ function buildWorld(meta, osm, dem, lid) {
     }
   }
   if (osm) buildIsland(group, islandF, H, minY - 14);
+  DBG.raceway = osm ? osm.filter(e => e.c === 'hw:raceway' && e.r).flatMap(e => e.r.filter(r => r[0] === 'l').map(r => Array.from(r[1], v => +v.toFixed(2)))) : [];
   const osmReport = osm ? buildOSM3D(meta, osm, P, group, W, H, nearest, inMask) : null;
   if (osm && osmReport.stands < 3) osmReport.added = addStands(meta, osm, P, group, W, BL, BR, ks, sim, osmReport.poi);
   let avgY = 0; for (let i = 0; i < n; i++) avgY += P.y[i]; avgY /= n;
@@ -1596,7 +1600,12 @@ function load(k) {
   }, 30);
 }
 const clock = new THREE.Clock();
-window.__f1 = { get world() { return world; }, camera, controls, renderer, enterTable, leaveTable };
+window.__f1 = { get world() { return world; }, camera, controls, renderer, enterTable, leaveTable,
+  // review export (tools/review): everything needed to check heights, layout and barriers outside the browser
+  exportReview() { const w = world, P = w.P, A = a => Array.from(a, v => +(+v).toFixed(3));
+    return { id: w.meta.id, slug: w.meta.slug, name: w.meta.name, kind: w.meta.kind, W: w.meta.W, n: P.n, ds: P.ds, L: P.L, elevSrc: P.elevSrc,
+      x: A(P.x), z: A(P.z), y: A(P.y), ground: A(P.ground), lift: A(P.lift), bank: A(P.bt), nx: A(P.nx), nz: A(P.nz), k: A(P.k),
+      bL: A(w.bL), bR: A(w.bR), island: w.island ? A(w.island) : null, ...DBG }; } };
 renderer.setAnimationLoop(() => {
   const dt = Math.min(.05, clock.getDelta());
   if (!world) return;
