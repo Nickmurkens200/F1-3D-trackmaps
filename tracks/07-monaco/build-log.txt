@@ -3,7 +3,7 @@ sea level 0.0 m
 buildings: 1198, grandstands: 0
 OSM barriers near track: 1287 m
 generated TecPro barriers + debris fence
-trees: 2919 (spacing 8.0 m)
-parked cars: 115
-triangles: 242500
-size_mb: 15.5
+trees: 2122 (spacing 8.0 m)
+parked cars: 113
+triangles: 224926
+size_mb: 14.1
