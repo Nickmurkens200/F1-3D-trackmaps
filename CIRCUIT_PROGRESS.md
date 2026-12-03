@@ -52,7 +52,7 @@ Review output per circuit: `review/<slug>/topdown.png`, `review/<slug>/elevation
 | 21 | Autódromo José Carlos Pace (São Paulo Grand Prix) | br-1940 | ready for review | OpenF1 2026 heights, 3D pit, green/yellow/white kerbs & green/blue run-offs |
 | 22 | Las Vegas Strip Circuit (Las Vegas Grand Prix) | us-2023 | ready for review | OpenF1 2026 heights, 3D pit, white/red kerbs & night walls |
 | 23 | Lusail International Circuit (Qatar Grand Prix) | qa-2004 | ready for review | OpenF1 2026 heights, 3D pit, maroon/white/green striped run-offs |
-| 24 | Yas Marina Circuit (Abu Dhabi Grand Prix) | ae-2009 | ready for review | OpenF1 2025 heights, 3D pit, Yas Blue run-offs & red/white kerbs |
+| 24 | Yas Marina Circuit (Abu Dhabi Grand Prix) | ae-2009 | ready for review | Untouched 2026 OpenF1 track, ref3d Turn 1 tunnel pit lane, all 17 ref3d clay-model buildings (W Hotel, grandstands, Pit Building, towers, bridges) |
 
 ## Step 0 baseline (all circuits, before any fixes)
 Validation of what the app builds today (`review/<slug>/validation.json`). Layout numbers are only shown where the F1 fit worked
@@ -146,7 +146,7 @@ All 24 circuits pass `tools/review/review.py --strict` and `tools/verify_pit_qa.
 | 21 | Autódromo José Carlos Pace | osm+openf1 | 1417 m / 10.5 m | osm (2) | 2.65 m / 16.79 m | 0 | 0 / 0 | 33 | Matched |
 | 22 | Las Vegas Strip Circuit | osm+openf1 | 529 m / 9.5 m | osm (1) | 3.92 m / 3.93 m | 0 | 0 / 0 | 33 | Matched |
 | 23 | Lusail International Circuit | osm+openf1 | 1312 m / 10.5 m | osm (1) | 2.65 m / 16.25 m | 0 | 0 / 0 | 34 | Matched |
-| 24 | Yas Marina Circuit | osm+openf1 +tunnel | 1164 m / 10.5 m | osm (2) | 3.67 m / 14.43 m | 0 | 0 / 0 | 34 | Matched |
+| 24 | Yas Marina Circuit | ref3d+openf1 +T1 tunnel | 1120 m / 10.0 m | ref3d-yas-marina (17 clusters, full exception) | 15.53 m / 34.56 m | 16 (ref3d exception) | 0 / 0 | 34 | Matched |
 
 ## 1. Albert Park (au-1953) – in review
 Restore point before changes: commit `3c607c5`.

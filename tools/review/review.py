@@ -143,7 +143,14 @@ def main(slug):
         segs.append((g_["kind"], np.c_[x[idx] + nx[idx] * g_["side"] * o, z[idx] + nz[idx] * g_["side"] * o], "generated"))
     for m in W["mapped"]:
         pts = np.array(m["pts"]).reshape(-1, 2); segs.append((m["kind"], pts, "OSM"))
-    pitsrc = np.array(W["pit"]) if W.get("pit") else (pit[:, :2] if len(pit) else np.zeros((0, 2)))
+    if W.get("pit"):
+        raw_pit = np.array(W["pit"])
+        tu_mask = np.zeros(len(raw_pit), dtype=bool)
+        for ta, tb in (W.get("pitLane") or {}).get("tunnels", []) or []:
+            tu_mask[max(0, int(ta)):min(len(raw_pit), int(tb) + 1)] = True
+        pitsrc = raw_pit[~tu_mask]
+    else:
+        pitsrc = pit[:, :2] if len(pit) else np.zeros((0, 2))
     pittree = spatial.cKDTree(pitsrc) if len(pitsrc) else None
     cross_track, too_close, cross_pit = [], [], []
     for kind, pl, org in segs:
@@ -238,6 +245,7 @@ def main(slug):
         "grandstandCount": int(npb.get("grandstands", 0)),
         "otherBuildingCount": int(npb.get("otherBuildings", 0)),
         "nonPitBuildingCount": int(npb.get("grandstands", 0)) + int(npb.get("otherBuildings", 0)),
+        "refModelException": bool(npb.get("refModelException", False)),
         "minDistToPitEdge_m": pb.get("minDistToPitEdge"),
         "minDistToTrackEdge_m": pb.get("minDistToTrackEdge"),
         "maxFloatGap_m": pb.get("maxFloatGap", 0),
@@ -265,7 +273,7 @@ if __name__ == "__main__":
             if (pg["max_turn_deg"] or 0) > 25: failures.append(f"{a}: sharp pit turn {pg['max_turn_deg']} deg")
             if (pg["entry_dist_m"] is None or pg["entry_dist_m"] > 2.0) or (pg["exit_dist_m"] is None or pg["exit_dist_m"] > 2.0): failures.append(f"{a}: pit disconnected d0={pg['entry_dist_m']} d1={pg['exit_dist_m']}")
             if bl["pitBuildingCount"] < 1: failures.append(f"{a}: pitBuildingCount={bl['pitBuildingCount']}")
-            if bl["nonPitBuildingCount"] != 0: failures.append(f"{a}: nonPitBuildingCount={bl['nonPitBuildingCount']}")
+            if not bl.get("refModelException") and bl["nonPitBuildingCount"] != 0: failures.append(f"{a}: nonPitBuildingCount={bl['nonPitBuildingCount']}")
             if bl["minDistToPitEdge_m"] is not None and bl["minDistToPitEdge_m"] < 2.45: failures.append(f"{a}: pit building too close to pit edge ({bl['minDistToPitEdge_m']}m)")
             if bl["minDistToTrackEdge_m"] is not None and bl["minDistToTrackEdge_m"] < 2.45: failures.append(f"{a}: pit building too close to track edge ({bl['minDistToTrackEdge_m']}m)")
             if (bl["maxFloatGap_m"] or 0) > 0: failures.append(f"{a}: floating pit building corner")

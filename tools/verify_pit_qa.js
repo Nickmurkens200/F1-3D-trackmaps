@@ -182,7 +182,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
   for (const r of results) {
     if (r.drawCalls > 80) { console.error(`DRAW CALL BUDGET EXCEEDED on ${r.slug}: ${r.drawCalls} > 80`); fail = true; }
     if (!r.pitBuilding || r.pitBuilding.count < 1) { console.error(`NO PIT BUILDING on ${r.slug}`); fail = true; }
-    if ((r.nonPitBuildings?.grandstands || 0) + (r.nonPitBuildings?.otherBuildings || 0) !== 0) { console.error(`NON-PIT BUILDINGS FOUND on ${r.slug}`); fail = true; }
+    if (!r.nonPitBuildings?.refModelException && (r.nonPitBuildings?.grandstands || 0) + (r.nonPitBuildings?.otherBuildings || 0) !== 0) { console.error(`NON-PIT BUILDINGS FOUND on ${r.slug}`); fail = true; }
   }
   if (fail) process.exit(1);
   console.log(`\nALL ${results.length} CIRCUITS PASSED RUNTIME AUDIT (0 errors, 0 warnings, max draw calls = ${summary.maxDrawCalls} <= 80)!`);
