@@ -119,34 +119,34 @@ All 24 circuits rebuilt with `tools/build_circuit_data.py` + `web/index.html` an
 | united-states | openf1 | 30.11 | 14.1 | 0 | 0.02 | 2.34 | yes | 0 | 0 | 0 / 449 |
 
 ### Pit Lane & Pit-Building-ONLY Audit (Zero Hardcoding, `<= 80` VR Draw Calls, Esri Aerial + Photo QA)
-All 24 circuits pass `tools/review/review.py --strict` and `tools/verify_pit_qa.js` with **0 console errors, 0 page errors, 0 Three.js warnings, 0 grandstands, 0 non-pit buildings, 0 floating corners, 0 terrain protrusions over pit lanes, and 29–38 draw calls (`<= 80`)**:
+All 24 circuits pass `tools/review/review.py --strict` and `tools/verify_pit_qa.js` with **0 console errors, 0 page errors, 0 Three.js warnings, 0 grandstands, 0 non-pit buildings, 0 floating corners, 0 floating run-offs, 0 square pit-merge cutoffs, 0 crossing white lines, 0 terrain/tunnel wall protrusions, and 29–38 draw calls (`<= 80`)**. Pit buildings render with real OSM 3D `roof:shape` (`skillion`/`gabled`/`round`/`dome`/`pyramidal`, enriched via `tools/enrich_osm_roofs.py`), recessed F1 garage bays, cantilevered pit canopies, multi-story Paddock Club glazing & balconies, rooftop HVAC penthouses, and Start/Finish-aligned integrated Race Control pavilions:
 
 | # | Circuit | Pit Source | Pit Len / W | Pit Bld Source (Parts) | Clearance (Pit / Trk) | Non-Pit Blds | Protrusions / Crossings | Draw Calls | Ref QA |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | Albert Park Circuit | openf1 | 683 m / 10.5 m | osm-parts (7) | 2.6 m / 14.8 m | 0 | 0 / 0 | 38 | Matched |
-| 2 | Shanghai International Circuit | osm | 854 m / 10.5 m | osm-parts (7) | 7.1 m / 18.5 m | 0 | 0 / 0 | 32 | Matched |
-| 3 | Suzuka International Racing Course | osm+openf1 | 822 m / 9.0 m | osm (1) | 5.5 m / 17.2 m | 0 | 0 / 0 | 33 | Matched |
-| 4 | Bahrain International Circuit | osm+openf1 | 798 m / 10.5 m | osm (1) | 5.0 m / 17.2 m | 0 | 0 / 0 | 35 | Matched |
-| 5 | Jeddah Corniche Circuit | osm+openf1 +tunnel | 889 m / 9.5 m | fallback (2) | 8.3 m / 18.2 m | 0 | 0 / 0 | 31 | Matched |
-| 6 | Miami International Autodrome | osm+openf1 | 781 m / 10.5 m | osm (1) | 3.8 m / 13.4 m | 0 | 0 / 0 | 29 | Matched |
-| 7 | Circuit Gilles-Villeneuve | osm+openf1 | 852 m / 10.5 m | osm (2) | 2.6 m / 15.4 m | 0 | 0 / 0 | 36 | Matched |
-| 8 | Circuit de Monaco | osm+openf1 | 391 m / 9.5 m | fallback (2) | 2.9 m / 2.6 m | 0 | 0 / 0 | 33 | Matched |
-| 9 | Circuit de Barcelona-Catalunya | osm+openf1 | 1032 m / 10.5 m | osm (3) | 4.6 m / 15.9 m | 0 | 0 / 0 | 32 | Matched |
-| 10 | Red Bull Ring | osm+openf1 | 1014 m / 10.5 m | osm (1) | 2.6 m / 13.8 m | 0 | 0 / 0 | 34 | Matched |
-| 11 | Silverstone Circuit | osm+openf1 | 1146 m / 10.5 m | osm-parts (20) | 2.6 m / 14.5 m | 0 | 0 / 0 | 35 | Matched |
-| 12 | Circuit de Spa-Francorchamps | osm+openf1 | 747 m / 10.5 m | osm (1) | 3.0 m / 15.3 m | 0 | 0 / 0 | 35 | Matched |
-| 13 | Hungaroring | osm+openf1 | 1064 m / 10.5 m | osm (1) | 4.4 m / 17.5 m | 0 | 0 / 0 | 34 | Matched |
-| 14 | Circuit Zandvoort | osm+openf1 | 766 m / 10.5 m | osm (1) | 2.6 m / 12.6 m | 0 | 0 / 0 | 32 | Matched |
-| 15 | Autodromo Nazionale Monza | osm+openf1 | 752 m / 10.5 m | osm (2) | 2.6 m / 16.7 m | 0 | 0 / 0 | 35 | Matched |
-| 16 | Madring | osm+openf1 | 940 m / 10.5 m | osm (1) | 7.8 m / 15.0 m | 0 | 0 / 0 | 33 | Matched |
-| 17 | Baku City Circuit | osm+openf1 | 732 m / 9.5 m | osm (2) | 7.1 m / 12.4 m | 0 | 0 / 0 | 30 | Matched |
-| 18 | Marina Bay Street Circuit | osm+openf1 | 883 m / 9.5 m | osm (1) | 2.6 m / 21.1 m | 0 | 0 / 0 | 33 | Matched |
-| 19 | Circuit of the Americas | osm+openf1 | 924 m / 10.5 m | osm (1) | 9.4 m / 19.1 m | 0 | 0 / 0 | 31 | Matched |
-| 20 | Autódromo Hermanos Rodríguez | osm+openf1 | 835 m / 10.5 m | osm (2) | 7.1 m / 7.2 m | 0 | 0 / 0 | 30 | Matched |
-| 21 | Autódromo José Carlos Pace | osm+openf1 | 1417 m / 10.5 m | osm (2) | 2.6 m / 16.8 m | 0 | 0 / 0 | 33 | Matched |
-| 22 | Las Vegas Strip Circuit | osm+openf1 | 529 m / 9.5 m | osm-parts (10) | 7.5 m / 3.9 m | 0 | 0 / 0 | 33 | Matched |
-| 23 | Lusail International Circuit | osm+openf1 | 1312 m / 10.5 m | osm (1) | 2.6 m / 16.2 m | 0 | 0 / 0 | 34 | Matched |
-| 24 | Yas Marina Circuit | osm+openf1 +tunnel | 1164 m / 10.5 m | osm (2) | 3.7 m / 14.4 m | 0 | 0 / 0 | 34 | Matched |
+| 1 | Albert Park Circuit | openf1 | 683 m / 10.5 m | osm-parts (7) | 2.65 m / 14.76 m | 0 | 0 / 0 | 38 | Matched |
+| 2 | Shanghai International Circuit | osm | 854 m / 10.5 m | osm-parts (7) | 7.13 m / 18.49 m | 0 | 0 / 0 | 32 | Matched |
+| 3 | Suzuka International Racing Course | osm+openf1 | 822 m / 9.0 m | osm (1) | 5.55 m / 17.24 m | 0 | 0 / 0 | 33 | Matched |
+| 4 | Bahrain International Circuit | osm+openf1 | 798 m / 10.5 m | osm (1) | 4.96 m / 17.17 m | 0 | 0 / 0 | 35 | Matched |
+| 5 | Jeddah Corniche Circuit | osm+openf1 +tunnel | 889 m / 9.5 m | fallback (2) | 8.34 m / 18.27 m | 0 | 0 / 0 | 31 | Matched |
+| 6 | Miami International Autodrome | osm+openf1 | 781 m / 10.5 m | osm (1) | 3.84 m / 13.39 m | 0 | 0 / 0 | 29 | Matched |
+| 7 | Circuit Gilles-Villeneuve | osm+openf1 | 852 m / 10.5 m | osm (2) | 2.61 m / 15.36 m | 0 | 0 / 0 | 36 | Matched |
+| 8 | Circuit de Monaco | osm+openf1 | 391 m / 9.5 m | fallback (2) | 3.05 m / 2.65 m | 0 | 0 / 0 | 33 | Matched |
+| 9 | Circuit de Barcelona-Catalunya | osm+openf1 | 1032 m / 10.5 m | osm (3) | 4.63 m / 15.93 m | 0 | 0 / 0 | 32 | Matched |
+| 10 | Red Bull Ring | osm+openf1 | 1014 m / 10.5 m | osm (1) | 2.65 m / 13.79 m | 0 | 0 / 0 | 34 | Matched |
+| 11 | Silverstone Circuit | osm+openf1 | 1146 m / 10.5 m | osm-parts (20, skillion) | 2.62 m / 14.47 m | 0 | 0 / 0 | 35 | Matched |
+| 12 | Circuit de Spa-Francorchamps | osm+openf1 | 747 m / 10.5 m | osm (1) | 3.03 m / 15.31 m | 0 | 0 / 0 | 35 | Matched |
+| 13 | Hungaroring | osm+openf1 | 1064 m / 10.5 m | osm (1) | 4.36 m / 17.49 m | 0 | 0 / 0 | 34 | Matched |
+| 14 | Circuit Zandvoort | osm+openf1 | 766 m / 10.5 m | osm (1) | 2.65 m / 12.55 m | 0 | 0 / 0 | 32 | Matched |
+| 15 | Autodromo Nazionale Monza | osm+openf1 | 752 m / 10.5 m | osm (2) | 2.65 m / 16.67 m | 0 | 0 / 0 | 35 | Matched |
+| 16 | Madring | osm+openf1 | 940 m / 10.5 m | osm (1) | 7.77 m / 15.00 m | 0 | 0 / 0 | 33 | Matched |
+| 17 | Baku City Circuit | osm+openf1 | 732 m / 9.5 m | osm (2) | 7.09 m / 12.40 m | 0 | 0 / 0 | 29 | Matched |
+| 18 | Marina Bay Street Circuit | osm+openf1 | 883 m / 9.5 m | osm (1) | 2.65 m / 21.05 m | 0 | 0 / 0 | 33 | Matched |
+| 19 | Circuit of the Americas | osm+openf1 | 924 m / 10.5 m | osm (1) | 9.45 m / 19.14 m | 0 | 0 / 0 | 31 | Matched |
+| 20 | Autódromo Hermanos Rodríguez | osm+openf1 | 835 m / 10.5 m | osm (2) | 7.11 m / 7.17 m | 0 | 0 / 0 | 30 | Matched |
+| 21 | Autódromo José Carlos Pace | osm+openf1 | 1417 m / 10.5 m | osm (2) | 2.65 m / 16.79 m | 0 | 0 / 0 | 33 | Matched |
+| 22 | Las Vegas Strip Circuit | osm+openf1 | 529 m / 9.5 m | osm (1) | 3.92 m / 3.93 m | 0 | 0 / 0 | 33 | Matched |
+| 23 | Lusail International Circuit | osm+openf1 | 1312 m / 10.5 m | osm (1) | 2.65 m / 16.25 m | 0 | 0 / 0 | 34 | Matched |
+| 24 | Yas Marina Circuit | osm+openf1 +tunnel | 1164 m / 10.5 m | osm (2) | 3.67 m / 14.43 m | 0 | 0 / 0 | 34 | Matched |
 
 ## 1. Albert Park (au-1953) – in review
 Restore point before changes: commit `3c607c5`.

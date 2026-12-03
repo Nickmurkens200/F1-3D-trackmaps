@@ -682,6 +682,12 @@ function buildWorld(meta, osm, dem, lid) {
     for (const a of abreast) if (a && Math.abs(a[1]) < W + 2 * PITW + 10) pitSide[a[0]] = Math.abs(a[1]) > W ? Math.sign(a[1]) : pitMainSide;
     { const m = dilate(Array.from(pitSide, v => v !== 0), 8); for (let i = 0; i < n; i++) if (m[i] && !pitSide[i]) pitSide[i] = pitMainSide; }
   }
+  const pitRampW = k => {
+    if (!pitPts) return PITW;
+    const edge = Math.min(k, pitPts.length - 1 - k);
+    const f = edge >= 10 ? 1 : .72 + .28 * Math.sin((edge / 10) * Math.PI * .5);
+    return PITW * f;
+  };
   DBG.pit = pitPts ? pitPts.map(([a, b]) => [+a.toFixed(2), +b.toFixed(2)]) : null;
 
   // ---- clearance & barrier offsets per side (fixed outside-of-corner sign: k > 0 = right turn -> left +1 is outside)
@@ -721,13 +727,13 @@ function buildWorld(meta, osm, dem, lid) {
   const BL = smoothArr(erode(bL, 4), 6), BR = smoothArr(erode(bR, 4), 6);
   const bMax = i => Math.max(BL[i], BR[i]);
 
-  // terrain height: real elevation, flat across track + run-off + pit lane, smoothly blended into DEM hills
+  // terrain height: real elevation, flat across track + run-off + open-air pit lane, smoothly blended into DEM hills
   const crossPts = crossings.map(([ci, cj]) => [P.x[ci], P.z[ci], Math.min(P.ground[ci], P.ground[cj])]);
   const H = (x, z) => {
     if (!dem) return 0;
     const h = demAt(x, z);
     const [d, i] = nearest(x, z, 85);
-    let yBase = h;
+    let yBase = h, sideFlat = W + 4, trkGnd = 0;
     if (i >= 0) {
       // Near a figure-8 crossing, keep the terrain at the underpass level
       let trackY = P.ground[i];
@@ -743,18 +749,23 @@ function buildWorld(meta, osm, dem, lid) {
       const lat = (x - P.x[i]) * P.nx[i] + (z - P.z[i]) * P.nz[i];
       const sideOff = lat >= 0 ? BL[i] : BR[i];
       const flatR = Math.max(W + 2.5, Math.min(sideOff + 2, 42));
+      sideFlat = flatR; trkGnd = trackY;
       let t = (d - flatR) / 45; t = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
       const bank = P.bt[i] * Math.max(-P.bankLim, Math.min(P.bankLim, lat));
       yBase = (trackY + bank - .12) * (1 - t) + h * t;
     }
-    // Pit-lane & pit-apron terrain clearance: keep ground strictly beneath pit asphalt (skipping beneath main-track bridge over a pit tunnel)
+    // Pit-lane & pit-apron terrain clearance: keep ground beneath open-air pit asphalt only.
+    // Never carve surface terrain over roofed tunnels or deep tunnel ramps beneath the main track & its run-offs!
     if (pitPts) {
       const [dp, kp] = pitNearest(x, z, PITW + 24);
-      if (kp >= 0 && !(pitTuMask[kp] && d < W + 6)) {
-        const flatP = PITW + 3.5;
-        let tp = (dp - flatP) / 18; tp = tp <= 0 ? 0 : tp >= 1 ? 1 : tp * tp * (3 - 2 * tp);
-        const targetP = pitElev[kp] - .15;
-        yBase = Math.min(yBase, targetP * (1 - tp) + yBase * tp);
+      if (kp >= 0 && !pitTuMask[kp]) {
+        const underSurface = i >= 0 && pitElev[kp] < trkGnd - .75 && d < sideFlat + 6;
+        if (!underSurface) {
+          const flatP = PITW + 3.5;
+          let tp = (dp - flatP) / 18; tp = tp <= 0 ? 0 : tp >= 1 ? 1 : tp * tp * (3 - 2 * tp);
+          const targetP = pitElev[kp] - .15;
+          yBase = Math.min(yBase, targetP * (1 - tp) + yBase * tp);
+        }
       }
     }
     return yBase;
@@ -766,8 +777,27 @@ function buildWorld(meta, osm, dem, lid) {
     color: (c, _, lat, i) => { const d = (lat - ro[i]) / 2.4, e = Math.abs(lat) / W; const v = 1 - .2 * Math.exp(-d * d) + (e > .9 ? .04 : 0); c.setRGB(v, v, v * 1.01); }
   });
   add(trackGeo, MAT.asphalt);
-  // edge lines
-  for (const s of [1, -1]) add(strip(P, loopIdx(n), i => [[s * (W - .45), .003], [s * (W - .25), .003]], { flip: s < 0 }), MAT.line);
+  // Main-track white edge lines (cleanly broken across non-tunnel pit entry/exit openings; merged into 1 draw call)
+  {
+    const edgeLineGeos = [];
+    for (const s of [1, -1]) {
+      const keepEdge = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        let ok = 1;
+        if (pitPts) {
+          const ex = P.x[i] + P.nx[i] * s * (W - .35), ez = P.z[i] + P.nz[i] * s * (W - .35);
+          const [dp, kp] = pitNearest(ex, ez, PITW + 4);
+          if (kp >= 0 && !pitTuMask[kp] && dp < pitRampW(kp) + .22) ok = 0;
+        }
+        keepEdge[i] = ok;
+      }
+      for (const [a, b] of ranges(keepEdge)) {
+        if (b - a < 2) continue;
+        edgeLineGeos.push(strip(P, loopIdx(n, a, b), i => [[s * (W - .45), .003], [s * (W - .25), .003]], { flip: s < 0 }));
+      }
+    }
+    if (edgeLineGeos.length) add(mergeGeometries(edgeLineGeos), MAT.line);
+  }
 
   // ---- circuit-specific kerbs (primary + optional alternate colour per corner; never on pit opening)
   const kerbMat = makeKerbMat(ST.kerb || ['#d41f1a', '#efefea']);
@@ -802,23 +832,60 @@ function buildWorld(meta, osm, dem, lid) {
 
   // ---- smooth trackside verges + circuit-specific painted run-offs & gravel traps (zero brand names)
   const gC = new THREE.Color(B.grass), gravelCol = new THREE.Color(ST.gravel || '#cbb894'), runoffCol = new THREE.Color(0x5d5f63), paveCol = new THREE.Color(0x8e8c86), sandCol = new THREE.Color(0xd2b27c);
-  for (const s of [1, -1]) {
-    const Bs = s > 0 ? BL : BR;
-    const cross = i => {
-      const b = Bs[i], outside = outsideCorner[i] && (s > 0 ? ks[i] > 0 : ks[i] < 0);
-      if (osm) {
-        const v1 = Math.min(b, W + 2.0), v2 = Math.min(b + .4, W + 4.2);
-        return [[s * W, -.005, 3], [s * v1, -.006, 3], [s * v2, -.11, 0]];
+  {
+    const vergeGeos = [];
+    for (const s of [1, -1]) {
+      const Bs = s > 0 ? BL : BR;
+      const keepVerge = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        let ok = 1;
+        if (pitPts) {
+          const vx = P.x[i] + P.nx[i] * s * (W + 1.2), vz = P.z[i] + P.nz[i] * s * (W + 1.2);
+          const [dp, kp] = pitNearest(vx, vz, PITW + 4);
+          if (kp >= 0 && !pitTuMask[kp] && pitElev[kp] > P.ground[i] - 1.0 && dp < pitRampW(kp) + .85) ok = 0;
+        }
+        keepVerge[i] = ok;
       }
-      if (street || P.lift[i] > .6) return [[s * W, -.005, 1], [s * b, -.005, 1], [s * b, -.005, 1]];
-      const mid = Math.min(b, W + 3.2), far = outside ? (sim.v[i] < 58 ? 2 : 3) : 0;
-      return [[s * W, -.005, 3], [s * mid, -.005, 3], [s * b, -.005, far]];
-    };
-    add(strip(P, loopIdx(n), cross, { flip: s < 0, color: (c, t) => { c.copy(t === 1 ? paveCol : t === 2 ? gravelCol : t === 3 ? runoffCol : (meta.biome === 'desert' ? sandCol : gC)); }, uv: (lat, h, sv) => [lat / 6, sv / 6] }), MAT.verge);
+      const cross = i => {
+        const b = Bs[i], outside = outsideCorner[i] && (s > 0 ? ks[i] > 0 : ks[i] < 0);
+        if (osm) {
+          const v1 = Math.min(b, W + 2.0), v2 = Math.min(b + .4, W + 4.2);
+          return [[s * W, -.005, 3], [s * v1, -.006, 3], [s * v2, -.11, 0]];
+        }
+        if (street || P.lift[i] > .6) return [[s * W, -.005, 1], [s * b, -.005, 1], [s * b, -.005, 1]];
+        const mid = Math.min(b, W + 3.2), far = outside ? (sim.v[i] < 58 ? 2 : 3) : 0;
+        return [[s * W, -.005, 3], [s * mid, -.005, 3], [s * b, -.005, far]];
+      };
+      for (const [a, b] of ranges(keepVerge)) {
+        if (b - a < 2) continue;
+        const idx = loopIdx(n, a, b), vlen = idx.length;
+        const vg = strip(P, idx, cross, { flip: s < 0, color: (c, t) => { c.copy(t === 1 ? paveCol : t === 2 ? gravelCol : t === 3 ? runoffCol : (meta.biome === 'desert' ? sandCol : gC)); }, uv: (lat, h, sv) => [lat / 6, sv / 6] });
+        // Smoothly taper verge ends where broken by pit entry/exit so there is zero rectangular shoulder step
+        if (b - a < n - 4) {
+          const vp = vg.attributes.position, vt = Math.min(4, Math.floor((vlen - 1) / 3));
+          if (vt >= 1) {
+            for (let r = 0; r < vlen; r++) {
+              const edge = Math.min(r, vlen - 1 - r);
+              if (edge >= vt) continue;
+              const f = Math.sin((edge / vt) * Math.PI * .5), ii = idx[r];
+              const x0 = P.x[ii] + P.nx[ii] * s * W, z0 = P.z[ii] + P.nz[ii] * s * W;
+              for (let k = 1; k <= 2; k++) {
+                const o = (r * 3 + k) * 3;
+                vp.array[o] = x0 + (vp.array[o] - x0) * f;
+                vp.array[o + 2] = z0 + (vp.array[o + 2] - z0) * f;
+              }
+            }
+            vp.needsUpdate = true; vg.computeVertexNormals();
+          }
+        }
+        vergeGeos.push(vg);
+      }
+    }
+    if (vergeGeos.length) add(mergeGeometries(vergeGeos), MAT.verge);
   }
   // Circuit-specific painted run-offs, gravel traps, tarmac aprons & painted kerbside margins
   if (runoffs.length) {
-    // Clamp run-off outer edge to nearest real OSM barrier wall on each side so run-offs never poke behind walls
+    // Clamp run-off outer edge to nearest real OSM barrier wall & open-air pit lane so run-offs never poke behind walls or overlap pit lanes
     const barLimL = Float64Array.from(clLimL), barLimR = Float64Array.from(clLimR);
     if (osm && !T.bar) {
       for (const e of osm) {
@@ -836,6 +903,18 @@ function buildWorld(meta, osm, dem, lid) {
         }
       }
     }
+    if (pitPts) {
+      for (let k = 0; k < pitPts.length; k++) {
+        if (pitTuMask[k]) continue;
+        const [d, i] = nearest(pitPts[k][0], pitPts[k][1], 46);
+        if (i < 0 || d < W - .2 || d > 44) continue;
+        if (pitElev[k] < P.ground[i] - 2.0) continue; // deep underground tunnel passes beneath run-off
+        const lat = (pitPts[k][0] - P.x[i]) * P.nx[i] + (pitPts[k][1] - P.z[i]) * P.nz[i];
+        const limArr = lat > 0 ? barLimL : barLimR;
+        const edgeDist = Math.abs(lat) - pitRampW(k) - .75;
+        for (let q = -3; q <= 3; q++) { const j = (i + q + n) % n; limArr[j] = Math.min(limArr[j], edgeDist); }
+      }
+    }
     const paintMat = ST.paint ? makeRunoffPaintMat(ST.paint) : makeMarginMat(ST.margin || '#56585c');
     const gravelMat = makeGravelMat(ST.gravel || '#cbb894');
     const marginMat = makeMarginMat(ST.margin || '#3a7a38');
@@ -851,7 +930,13 @@ function buildWorld(meta, osm, dem, lid) {
       for (let q = ia; q <= ib + 1; q++) {
         const i = ((q % n) + n) % n;
         const capI = Math.min(lim[i], Bs[i] - .15);
-        const ok = q <= ib && pitSide[i] !== sd && P.lift[i] < .5 && capI > o0 + .9;
+        let pitClash = false;
+        if (pitPts && q <= ib) {
+          const rx = P.x[i] + P.nx[i] * sd * (W + 1.4), rz = P.z[i] + P.nz[i] * sd * (W + 1.4);
+          const [dp, kp] = pitNearest(rx, rz, PITW + 5);
+          if (kp >= 0 && !pitTuMask[kp] && pitElev[kp] > P.ground[i] - 2.0 && dp < pitRampW(kp) + 1.2) pitClash = true;
+        }
+        const ok = q <= ib && pitSide[i] !== sd && !pitClash && P.lift[i] < .5 && capI > o0 + .9;
         if (ok && curA < 0) curA = q;
         if (!ok && curA >= 0) {
           const curB = q - 1;
@@ -887,8 +972,16 @@ function buildWorld(meta, osm, dem, lid) {
                 pos.array[oFar] = P.x[ii] + P.nx[ii] * sd * Math.min(limI + .15, wOut + .6);
                 pos.array[oFar + 2] = P.z[ii] + P.nz[ii] * sd * Math.min(limI + .15, wOut + .6);
               }
-              pos.needsUpdate = true; geo.computeVertexNormals();
             }
+            // Hug ground on outer run-off edge & drop outer skirt strictly into terrain (zero floating run-offs!)
+            for (let r = 0; r < len; r++) {
+              const oMid = (r * 3 + 1) * 3, oFar = (r * 3 + 2) * 3;
+              const hm = H(pos.array[oMid], pos.array[oMid + 2]);
+              const hf = H(pos.array[oFar], pos.array[oFar + 2]);
+              if (pos.array[oMid + 1] > hm + .22) pos.array[oMid + 1] = hm + .04;
+              pos.array[oFar + 1] = Math.min(pos.array[oFar + 1], hf - .06);
+            }
+            pos.needsUpdate = true; geo.computeVertexNormals();
             (buckets[kind] || buckets.a).push(geo);
           }
           curA = -1;
@@ -911,24 +1004,25 @@ function buildWorld(meta, osm, dem, lid) {
   // ---- barriers + catch fences: mapped (OpenStreetMap) barriers clipped off track & pit, circuit-styled brand-free generated barriers
   const covL = new Uint8Array(n), covR = new Uint8Array(n), fenL = new Uint8Array(n), fenR = new Uint8Array(n);
   const fenGenL = new Uint8Array(n), fenGenR = new Uint8Array(n);
-  const pitD = pitPts ? (x, z) => { let b = Infinity; for (const [px, pz] of pitPts) { const dd = (px - x) ** 2 + (pz - z) ** 2; if (dd < b) b = dd; } return Math.sqrt(b); } : () => Infinity;
+  const pitD = pitPts ? (x, z) => { let b = Infinity; for (let k = 0; k < pitPts.length; k++) { if (pitTuMask[k]) continue; const dd = (pitPts[k][0] - x) ** 2 + (pitPts[k][1] - z) ** 2; if (dd < b) b = dd; } return Math.sqrt(b); } : () => Infinity;
+  const polyLen = f => { let L = 0; for (let k = 0; k + 3 < f.length; k += 2) L += Math.hypot(f[k + 2] - f[k], f[k + 3] - f[k + 1]); return L; };
   let mapped = osm ? osm.filter(e => e.c.startsWith('bar:')) : [];
   if (mapped.length) {
     mapped = mapped.map(e => ({ ...e, r: e.r.flatMap(([role, f]) => {
       const out = []; let cur = [];
       for (let k = 0; k < f.length; k += 2) {
         const x = f[k], z = f[k + 1], [d, ni] = nearest(x, z, 40);
-        // Clip any OSM barrier vertex that crosses the track, pit lane, or inside a run-off zone
+        // Clip any OSM barrier vertex that crosses the track or open-air pit lane
         const pitClear = Math.max(PITW + 1.6, 6.2);
         let bad = d < W + .6 || pitD(x, z) < pitClear;
         if (!bad && k > 0 && cur.length >= 2) {
           const mx = (f[k - 2] + x) * .5, mz = (f[k - 1] + z) * .5, [dm] = nearest(mx, mz, 40);
           if (dm < W + .5 || pitD(mx, mz) < pitClear) bad = true;
         }
-        if (bad) { if (cur.length >= 4) out.push([role, cur]); cur = []; }
+        if (bad) { if (cur.length >= 4 && polyLen(cur) >= 8.0) out.push([role, cur]); cur = []; }
         else cur.push(x, z);
       }
-      if (cur.length >= 4) out.push([role, cur]);
+      if (cur.length >= 4 && polyLen(cur) >= 8.0) out.push([role, cur]);
       return out;
     }) })).filter(e => e.r.length);
   }
@@ -945,10 +1039,10 @@ function buildWorld(meta, osm, dem, lid) {
     const S = BAR[s], Bs = s > 0 ? BL : BR, cov = s > 0 ? covL : covR, fen = s > 0 ? fenL : fenR, fenG = s > 0 ? fenGenL : fenGenR;
     for (let i = 0; i < n; i++) { const o = S.o(i); if (o > 0) Bs[i] = o; }
     for (const [kind, code, bucket, hh, th] of [['wall', 'w', genWallGeos, 1.05, .45], ['tecpro', 't', genTecproGeos, 1.1, 1.0]]) {
-      for (const [a, b] of ranges(Array.from({ length: n }, (_, i) => S.o(i) > 0 && S.t(i) === code && pitSide[i] !== s))) { if (b - a < 2) continue; const idx = loopIdx(n, a, b);
+      for (const [a, b] of ranges(Array.from({ length: n }, (_, i) => S.o(i) > 0 && S.t(i) === code && pitSide[i] !== s))) { if (b - a < 6) continue; const idx = loopIdx(n, a, b);
         DBG.gen.push({ side: s, kind, a, b, off: idx.map(i => +Bs[i].toFixed(2)), src: 'reference' });
         bucket.push(strip(P, idx, i => [[s * Bs[i], -.05], [s * Bs[i], hh], [s * (Bs[i] + th), hh], [s * (Bs[i] + th), -.05]], { flip: s < 0, uv: (lat, h, sv, k) => [sv / (code === 'w' ? 24 : 16), k === 0 ? 0 : k === 1 ? 1 : k === 2 ? 1 : 0] })); } }
-    for (const [a, b] of ranges(Array.from({ length: n }, (_, i) => S.f(i) > 0 && pitSide[i] !== s))) { if (b - a < 2) continue; const idx = loopIdx(n, a, b);
+    for (const [a, b] of ranges(Array.from({ length: n }, (_, i) => S.f(i) > 0 && pitSide[i] !== s))) { if (b - a < 6) continue; const idx = loopIdx(n, a, b);
       DBG.gen.push({ side: s, kind: 'fence', a, b, off: idx.map(i => +S.f(i).toFixed(2)), src: 'reference' });
       genFenceGeos.push(strip(P, idx, i => { const f = S.f(i), onWall = S.o(i) > 0 && f - S.o(i) < 1.2; return [[s * f, onWall ? 1.05 : -.05], [s * (f - .1), (onWall ? 1.05 : 0) + 3.4]]; }, { uv: (lat, h, sv) => [sv / .7, h / .7] }));
       for (const i of idx) { fen[i] = 1; fenG[i] = 1; } }
@@ -959,15 +1053,16 @@ function buildWorld(meta, osm, dem, lid) {
     const bx = P.x[i] + P.nx[i] * s * off, bz = P.z[i] + P.nz[i] * s * off;
     const [dt] = nearest(bx, bz, W + 4);
     if (dt < W + .85) return false;
-    if (pitD(bx, bz) < PITW + 2.2) return false;
+    if (pitD(bx, bz) < PITW + 2.4) return false;
+    if (P.lift[i] < .5 && Math.abs(H(bx, bz) - P.y[i]) > 2.4) return false;
     return true;
   };
   const defBucket = street || semi ? genWallGeos : genTecproGeos;
   for (const s of [1, -1]) {
     const Bs = s > 0 ? BL : BR, cov = s > 0 ? covL : covR, fen = s > 0 ? fenL : fenR, fenG = s > 0 ? fenGenL : fenGenR;
-    for (const [a, b] of ranges(Array.from(cov, (v, i) => !v && genBarOk(i, s, Bs[i])))) { if (b - a < 2) continue; const idx = loopIdx(n, a, b); DBG.gen.push({ side: s, kind: street || semi ? 'wall' : 'tecpro', a, b, off: idx.map(i => +Bs[i].toFixed(2)) });
+    for (const [a, b] of ranges(Array.from(cov, (v, i) => !v && genBarOk(i, s, Bs[i])))) { if (b - a < 6) continue; const idx = loopIdx(n, a, b); DBG.gen.push({ side: s, kind: street || semi ? 'wall' : 'tecpro', a, b, off: idx.map(i => +Bs[i].toFixed(2)) });
       defBucket.push(strip(P, idx, i => [[s * Bs[i], -.05], [s * Bs[i], wallH], [s * (Bs[i] + .45), wallH], [s * (Bs[i] + .45), -.05]], { flip: s < 0, uv: (lat, h, sv, k) => [sv / (street || semi ? 24 : 16), k === 0 ? 0 : k === 1 ? 1 : k === 2 ? 1 : 0] })); }
-    for (const [a, b] of ranges(Array.from(cov, (v, i) => !v && !fen[i] && genBarOk(i, s, Bs[i] + .3)))) { if (b - a < 2) continue; const idx = loopIdx(n, a, b); DBG.gen.push({ side: s, kind: 'fence', a, b, off: idx.map(i => +(Bs[i] + .3).toFixed(2)) });
+    for (const [a, b] of ranges(Array.from(cov, (v, i) => !v && !fen[i] && genBarOk(i, s, Bs[i] + .3)))) { if (b - a < 6) continue; const idx = loopIdx(n, a, b); DBG.gen.push({ side: s, kind: 'fence', a, b, off: idx.map(i => +(Bs[i] + .3).toFixed(2)) });
       genFenceGeos.push(strip(P, idx, i => [[s * (Bs[i] + .3), wallH], [s * (Bs[i] + .05), wallH + 3.4]], { uv: (lat, h, sv) => [sv / .7, h / .7] }));
       for (const i of idx) fenG[i] = 1; }
   }
@@ -1002,50 +1097,64 @@ function buildWorld(meta, osm, dem, lid) {
     im.count = c; im.castShadow = true; group.add(im);
   }
 
-  // ---- pit lane surface, crisp white blend/divider lines, pit wall & tunnel walls (zero z-fighting, full clearance)
+  // ---- pit lane surface, feathered track-edge merge, non-crossing white lines, pit wall & ground-capped tunnels
   if (pitPts && pitPts.length > 3) {
     const m = pitPts.length, tx = new Float64Array(m), tz = new Float64Array(m), pDist = new Float64Array(m);
+    const pitL0 = new Float64Array(m), pitL1 = new Float64Array(m);
+    const pitH0 = new Float64Array(m), pitH1 = new Float64Array(m);
+    const pitKeep = new Uint8Array(m);
+    const pitCovered = new Uint8Array(m);
     let maxTurnDeg = 0, terrainProtrusions = 0;
     for (let k = 0; k < m; k++) {
       const a = pitPts[Math.max(0, k - 1)], b = pitPts[Math.min(m - 1, k + 1)];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       tx[k] = (b[0] - a[0]) / l; tz[k] = (b[1] - a[1]) / l;
-      pDist[k] = nearest(pitPts[k][0], pitPts[k][1], 90)[0];
+      const [px, pz] = pitPts[k], nx = tz[k], nz = -tx[k];
+      pDist[k] = nearest(px, pz, 90)[0];
       if (k > 0 && k + 1 < m) {
-        const ax = pitPts[k][0] - pitPts[k - 1][0], az = pitPts[k][1] - pitPts[k - 1][1], la = Math.hypot(ax, az) || 1;
-        const bx = pitPts[k + 1][0] - pitPts[k][0], bz = pitPts[k + 1][1] - pitPts[k][1], lb = Math.hypot(bx, bz) || 1;
+        const ax = px - pitPts[k - 1][0], az = pz - pitPts[k - 1][1], la = Math.hypot(ax, az) || 1;
+        const bx = pitPts[k + 1][0] - px, bz = pitPts[k + 1][1] - pz, lb = Math.hypot(bx, bz) || 1;
         const dot = Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb)));
         maxTurnDeg = Math.max(maxTurnDeg, Math.acos(dot) * 180 / Math.PI);
       }
-      if (!pitTuMask[k] && pDist[k] > W + .6) {
-        const th = H(pitPts[k][0], pitPts[k][1]);
-        if (th > pitElev[k] + .01) terrainProtrusions++;
+      const gH = H(px, pz);
+      pitCovered[k] = (pitTuMask[k] || (pitElev[k] < gH - 1.35 && pDist[k] < W + 32)) ? 1 : 0;
+      if (!pitCovered[k] && pDist[k] > W + .6) {
+        if (gH > pitElev[k] + .01) terrainProtrusions++;
       }
+
+      // Compute exact asymmetric track-edge clip for seamless tangent pit-entry / pit-exit merges (zero square cutoffs!)
+      const hw = pitRampW(k);
+      let l0 = -hw, l1 = hw, h0 = .006, h1 = .006, keep = 1;
+      if (!pitCovered[k] && pDist[k] < W + hw + 1.8) {
+        const cutDist = W - .32;
+        const dAt = lv => nearest(px + nx * lv, pz + nz * lv, W + 24)[0];
+        const d0 = dAt(l0), d1 = dAt(l1);
+        if (d0 < cutDist && d1 < cutDist) {
+          keep = 0;
+        } else if (d0 < cutDist && d1 >= cutDist) {
+          let lo = l0, hi = l1;
+          for (let it = 0; it < 7; it++) { const mid = (lo + hi) * .5; if (dAt(mid) < cutDist) lo = mid; else hi = mid; }
+          l0 = hi; h0 = -.004; h1 = .006;
+        } else if (d1 < cutDist && d0 >= cutDist) {
+          let lo = l0, hi = l1;
+          for (let it = 0; it < 7; it++) { const mid = (lo + hi) * .5; if (dAt(mid) < cutDist) hi = mid; else lo = mid; }
+          l1 = lo; h1 = -.004; h0 = .006;
+        }
+        if (keep && (l1 - l0) < .15) keep = 0;
+      }
+      pitL0[k] = l0; pitL1[k] = l1; pitH0[k] = h0; pitH1[k] = h1; pitKeep[k] = keep;
     }
-    const rampHalfW = k => {
-      const edge = Math.min(k, m - 1 - k);
-      const f = edge >= 10 ? 1 : .72 + .28 * Math.sin((edge / 10) * Math.PI * .5);
-      return PITW * f;
-    };
-    const pitYAt = (k, px, pz) => pitElev[k];
-    // Feather asphalt height near track edge (+0.008 off-track -> -0.003 inside track seam) to eliminate junction z-fighting
-    const asphaltLift = k => {
-      if (pitTuMask[k]) return .006;
-      const d = pDist[k];
-      if (d <= W - .2) return -.003;
-      if (d >= W + 1.4) return .008;
-      const u = (d - (W - .2)) / 1.6;
-      return -.003 + .011 * u;
-    };
-    const onTrack = k => !pitTuMask[k] && pDist[k] < W - .35;
-    const band = (lFn0, lFn1, hFn, keep, dark = .95) => {
+
+    const pitYAt = (k) => pitElev[k];
+    const band = (lFn0, lFn1, hFn0, hFn1, keep, dark = .95) => {
       const pos = [], col = [], uv = [], ix = [];
       for (let k = 0; k < m; k++) {
-        const [x, z] = pitPts[k], nx = tz[k], nz = -tx[k], l0 = lFn0(k), l1 = lFn1(k), h = hFn(k);
-        for (const l of [l0, l1]) {
-          const px = x + nx * l, pz = z + nz * l;
-          pos.push(px, pitYAt(k, px, pz) + h, pz); col.push(dark, dark, dark + .01); uv.push(l / 8, k * 2 / 8);
-        }
+        const [x, z] = pitPts[k], nx = tz[k], nz = -tx[k];
+        const l0 = lFn0(k), l1 = lFn1(k), y0 = pitYAt(k) + hFn0(k), y1 = pitYAt(k) + hFn1(k);
+        pos.push(x + nx * l0, y0, z + nz * l0, x + nx * l1, y1, z + nz * l1);
+        col.push(dark, dark, dark + .01, dark, dark, dark + .01);
+        uv.push(l0 / 8, k * 2 / 8, l1 / 8, k * 2 / 8);
       }
       for (let k = 0; k + 1 < m; k++) { if (!keep(k) || !keep(k + 1)) continue; const a = 2 * k; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
       if (!ix.length) return null;
@@ -1053,22 +1162,34 @@ function buildWorld(meta, osm, dem, lid) {
       if (g.attributes.normal.getY(0) < 0) { for (let q = 0; q < ix.length; q += 3) [ix[q + 1], ix[q + 2]] = [ix[q + 2], ix[q + 1]]; g.setIndex(ix); g.computeVertexNormals(); }
       return g;
     };
-    const pitAsph = band(k => -rampHalfW(k), k => rampHalfW(k), asphaltLift, k => !onTrack(k));
+    const pitAsph = band(k => pitL0[k], k => pitL1[k], k => pitH0[k], k => pitH1[k], k => pitKeep[k] === 1);
     if (pitAsph) add(pitAsph, MAT.asphalt);
-    // Crisp white pit edge / entry-exit blend lines + working-straight fast-lane divider (merged into 1 draw call!)
+
+    // Crisp white pit edge lines (strictly outside main track so zero X-crossings!) + fast-lane divider (1 draw call)
     const lineGeos = [];
     for (const sg of [1, -1]) {
-      const lg = band(k => sg * (rampHalfW(k) - .42), k => sg * (rampHalfW(k) - .22), k => asphaltLift(k) + .009, k => pitTuMask[k] || pDist[k] > W + .15);
+      const keepSide = new Uint8Array(m);
+      for (let k = 0; k < m; k++) {
+        if (!pitKeep[k]) continue;
+        const hw = pitRampW(k), lc = sg * (hw - .32);
+        const lx = pitPts[k][0] + tz[k] * lc, lz = pitPts[k][1] - tx[k] * lc;
+        if (pitCovered[k] || nearest(lx, lz, W + 10)[0] > W + .14) keepSide[k] = 1;
+      }
+      const lg = band(
+        k => sg * (pitRampW(k) - .42), k => sg * (pitRampW(k) - .22),
+        () => .014, () => .014, k => keepSide[k] === 1
+      );
       if (lg) lineGeos.push(lg);
     }
-    const fastLine = band(() => -.11, () => .11, k => asphaltLift(k) + .008, k => !pitTuMask[k] && pDist[k] > W + PITW * .85);
+    const fastLine = band(() => -.11, () => .11, () => .013, () => .013, k => !pitCovered[k] && pitKeep[k] === 1 && pDist[k] > W + PITW * .95);
     if (fastLine) lineGeos.push(fastLine);
     if (lineGeos.length) add(mergeGeometries(lineGeos), MAT.line);
+
     // Pit wall on the side facing the race track where pit lane & main track are separate (never inside tunnels)
     const sideOf = k => { const [d, i] = nearest(pitPts[k][0], pitPts[k][1], 120); if (i < 0) return [0, 0]; const lat = (P.x[i] - pitPts[k][0]) * tz[k] + (P.z[i] - pitPts[k][1]) * -tx[k]; return [d, Math.sign(lat)]; };
     const wpos = [], wuv = []; let acc = 0;
     for (let k = 0; k + 1 < m; k++) {
-      if (pitTuMask[k] || pitTuMask[k + 1]) continue;
+      if (pitCovered[k] || pitCovered[k + 1]) continue;
       const [d0, s0] = sideOf(k), [d1] = sideOf(k + 1);
       if (!(d0 > W + PITW + 1.4 && d1 > W + PITW + 1.4)) continue;
       const o = s0 * (PITW + .35), ax = pitPts[k][0] + tz[k] * o, az = pitPts[k][1] - tx[k] * o, bx = pitPts[k + 1][0] + tz[k + 1] * o, bz = pitPts[k + 1][1] - tx[k + 1] * o;
@@ -1078,16 +1199,30 @@ function buildWorld(meta, osm, dem, lid) {
       DBG.pitwall = DBG.pitwall || []; DBG.pitwall.push([+ax.toFixed(2), +az.toFixed(2), +bx.toFixed(2), +bz.toFixed(2)]);
     }
     if (wpos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wpos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(wuv, 2)); g.computeVertexNormals(); add(g, Object.assign(cWallMat.clone(), { side:THREE.DoubleSide }), true); }
-    // Clean matte concrete retaining walls flanking underpass/tunnel sections
-    if (pitTuMask.some(v => v)) {
+
+    // Clean underground tunnel walls + ceiling deck strictly capped below ground H(x,z) so NOTHING ever pokes above surface/run-offs!
+    if (pitCovered.some(v => v)) {
       const twPos = [];
       for (const sg of [1, -1]) for (let k = 0; k + 1 < m; k++) {
-        if (!pitTuMask[k] && !pitTuMask[k + 1]) continue;
+        if (!pitCovered[k] || !pitCovered[k + 1]) continue;
         const o = sg * (PITW + .25), ax = pitPts[k][0] + tz[k] * o, az = pitPts[k][1] - tx[k] * o, bx = pitPts[k + 1][0] + tz[k + 1] * o, bz = pitPts[k + 1][1] - tx[k + 1] * o;
         const ya = pitElev[k], yb = pitElev[k + 1];
-        twPos.push(ax, ya - .2, az, bx, yb - .2, bz, bx, yb + 3.6, bz, ax, ya - .2, az, bx, yb + 3.6, bz, ax, ya + 3.6, az);
+        const topA = Math.min(ya + 3.2, H(ax, az) - .28), topB = Math.min(yb + 3.2, H(bx, bz) - .28);
+        if (topA <= ya + .25 || topB <= yb + .25) continue;
+        twPos.push(ax, ya - .2, az, bx, yb - .2, bz, bx, topB, bz, ax, ya - .2, az, bx, topB, bz, ax, topA, az);
       }
-      if (twPos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(twPos, 3)); g.computeVertexNormals(); add(g, new THREE.MeshStandardMaterial({ color:0xd8dce2, roughness:.88, side:THREE.DoubleSide }), true); }
+      // Underground tunnel roof slab strictly beneath ground
+      for (let k = 0; k + 1 < m; k++) {
+        if (!pitCovered[k] || !pitCovered[k + 1]) continue;
+        const o = PITW + .25;
+        const ax0 = pitPts[k][0] - tz[k] * o, az0 = pitPts[k][1] + tx[k] * o, ax1 = pitPts[k][0] + tz[k] * o, az1 = pitPts[k][1] - tx[k] * o;
+        const bx0 = pitPts[k + 1][0] - tz[k + 1] * o, bz0 = pitPts[k + 1][1] + tx[k + 1] * o, bx1 = pitPts[k + 1][0] + tz[k + 1] * o, bz1 = pitPts[k + 1][1] - tx[k + 1] * o;
+        const ya0 = Math.min(pitElev[k] + 3.15, H(ax0, az0) - .30), ya1 = Math.min(pitElev[k] + 3.15, H(ax1, az1) - .30);
+        const yb0 = Math.min(pitElev[k + 1] + 3.15, H(bx0, bz0) - .30), yb1 = Math.min(pitElev[k + 1] + 3.15, H(bx1, bz1) - .30);
+        if (Math.min(ya0, ya1) <= pitElev[k] + 1.8 || Math.min(yb0, yb1) <= pitElev[k + 1] + 1.8) continue;
+        twPos.push(ax0, ya0, az0, bx0, yb0, bz0, bx1, yb1, bz1, ax0, ya0, az0, bx1, yb1, bz1, ax1, ya1, az1);
+      }
+      if (twPos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(twPos, 3)); g.computeVertexNormals(); add(g, new THREE.MeshStandardMaterial({ color:0xc8cdd4, roughness:.9, side:THREE.DoubleSide }), false); }
     }
     DBG.pitLane = { pts: m, width: +(PITW * 2).toFixed(2), src: T.pitSrc || 'osm+openf1', tunnels: T.pitTu || [], maxTurnDeg: +maxTurnDeg.toFixed(1), terrainProtrusions };
   }
@@ -1176,12 +1311,19 @@ function buildWorld(meta, osm, dem, lid) {
     tr.castShadow = lf.castShadow = true; lf.receiveShadow = true; group.add(tr, lf);
   }
 
-  // ---- floodlights (night / twilight)
+  // ---- floodlights (night / twilight; strictly clear of pit lanes & pit-building fronts)
   if (lit) {
     const poleG = new THREE.CylinderGeometry(.18, .25, 16, 6); poleG.translate(0, 8, 0);
     const headG = new THREE.BoxGeometry(1.6, .5, 2.2); headG.translate(0, 16.2, 0);
     const cnt = Math.ceil(n / 16), pole = new THREE.InstancedMesh(poleG, MAT.steel, cnt), head = new THREE.InstancedMesh(headG, MAT.lamp, cnt), m4 = new THREE.Matrix4(); let c = 0;
-    for (let i = 0; i < n; i += 16) { const s = (i / 16) % 2 ? 1 : -1, b = (s > 0 ? BL : BR)[i] + 2.2; m4.makeTranslation(P.x[i] + P.nx[i] * s * b, P.y[i], P.z[i] + P.nz[i] * s * b); DBG.lights.push([+(P.x[i] + P.nx[i] * s * b).toFixed(2), +(P.z[i] + P.nz[i] * s * b).toFixed(2)]); pole.setMatrixAt(c, m4); head.setMatrixAt(c, m4); c++; }
+    for (let i = 0; i < n; i += 16) {
+      const s = (i / 16) % 2 ? 1 : -1;
+      if (pitSide[i] === s) continue;
+      const b = (s > 0 ? BL : BR)[i] + 2.2;
+      const lx = P.x[i] + P.nx[i] * s * b, lz = P.z[i] + P.nz[i] * s * b;
+      if (pitD(lx, lz) < PITW + 3.0) continue;
+      m4.makeTranslation(lx, P.y[i], lz); DBG.lights.push([+lx.toFixed(2), +lz.toFixed(2)]); pole.setMatrixAt(c, m4); head.setMatrixAt(c, m4); c++;
+    }
     pole.count = head.count = c; group.add(pole, head);
   }
 
@@ -1219,8 +1361,8 @@ function buildWorld(meta, osm, dem, lid) {
     sunDir.set(Math.sin(phi) * Math.sin(th), Math.cos(phi), -Math.sin(phi) * Math.cos(th));
     const u = sky.material.uniforms; u.turbidity.value = tw ? 6 : 2 + (meta.haze || 0) * .6; u.rayleigh.value = tw ? 2.4 : 1.2; u.mieCoefficient.value = .004; u.mieDirectionalG.value = .8; u.sunPosition.value.copy(sunDir);
     const envScene = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(50); s2.material.uniforms = THREE.UniformsUtils.clone(u); s2.material.uniforms.sunPosition.value.copy(sunDir); envScene.add(s2);
-    envRT = pmrem.fromScene(envScene); scene.environment = envRT.texture; scene.environmentIntensity = tw ? .45 : .4; scene.background = new THREE.Color(0xeef0f3);
-    sun.color.set(tw ? 0xffb27a : 0xfff4e6); sun.intensity = tw ? 1.5 : 2.7; hemi.color.set(tw ? 0xffc9a8 : 0xdfe9ff); hemi.groundColor.set(B.ground).multiplyScalar(.5); hemi.intensity = tw ? .45 : .32;
+    envRT = pmrem.fromScene(envScene); scene.environment = envRT.texture; scene.environmentIntensity = tw ? .45 : .42; scene.background = new THREE.Color(0xeef0f3);
+    sun.color.set(tw ? 0xffb27a : 0xfff4e6); sun.intensity = tw ? 1.5 : 2.6; hemi.color.set(tw ? 0xffc9a8 : 0xe6effc); hemi.groundColor.set(B.ground).multiplyScalar(.55); hemi.intensity = tw ? .56 : .54;
     renderer.toneMappingExposure = tw ? .95 : .78;
     if (tw) sunDir.y = Math.max(sunDir.y, .08); // keep shadows sane
   }
@@ -1725,13 +1867,17 @@ function buildOSM3D(meta, osm, P, group, W, H, nearestFn, inMask, pitInfo) {
   const isPart = e => String(e.k).startsWith('part:');
   const kindOf = e => String(e.k || 'yes').replace('part:', '').toLowerCase();
 
-  // Architectural miniature clay-model materials (matte off-white/light-grey, zero photoreal noise, <= 4 merged draw calls)
+  // Architectural miniature scale-model materials (matte off-white/light-grey + crisp tinted glazing, <= 6 merged draw calls)
   const matWall   = new THREE.MeshStandardMaterial({ color:0xe8eaed, roughness:.86, metalness:.02 });
-  const matRoof   = new THREE.MeshStandardMaterial({ color:0xf7f8fa, roughness:.82, metalness:.02 });
-  const matTrim   = new THREE.MeshStandardMaterial({ color:0xcfd4da, roughness:.78, metalness:.05 });
-  const matGarage = new THREE.MeshStandardMaterial({ color:0x3f444c, roughness:.88, metalness:.08 });
-  const wallGeos = [], roofGeos = [], trimGeos = [], garageGeos = [];
+  const matRoof   = new THREE.MeshStandardMaterial({ color:0xf7f8fa, roughness:.80, metalness:.02 });
+  const matTrim   = new THREE.MeshStandardMaterial({ color:0xcfd4da, roughness:.76, metalness:.05 });
+  const matGarage = new THREE.MeshStandardMaterial({ color:0x282c33, roughness:.90, metalness:.08 });
+  const matGlass  = new THREE.MeshStandardMaterial({ color:0x4f6b85, roughness:.24, metalness:.22 });
+  const matAccent = new THREE.MeshStandardMaterial({ color:0xadb6c2, roughness:.52, metalness:.28 });
+  const wallGeos = [], roofGeos = [], trimGeos = [], garageGeos = [], glassGeos = [], accentGeos = [];
   const pitBuildPolys = []; // kept for tree exclusion & clearance verification
+  const placedPartsMeta = []; // [{cx, cz, yTop}] for Race Control height check
+  const frontFacades = []; // [{ax, az, bx, bz, mx, mz, ex, ez, eL, onx, onz, ang, yGrd, yTop, poly}]
 
   // Helper: nearest same-direction main-track point so narrow return legs never flip paddock side
   const nearestSameDir = (x, z, ptx, ptz) => {
@@ -1801,8 +1947,26 @@ function buildOSM3D(meta, osm, P, group, W, H, nearestFn, inMask, pitInfo) {
     return Array.from(out);
   };
 
+  // Helper: build a clean non-indexed BufferGeometry with position + normal + uv (always mergeGeometries-compatible!)
+  const makeNonIdxGeo = (posArr) => {
+    if (!posArr.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+    const nVerts = posArr.length / 3;
+    const uv = new Float32Array(nVerts * 2);
+    for (let i = 0; i < nVerts; i++) { uv[i * 2] = posArr[i * 3] * .1; uv[i * 2 + 1] = posArr[i * 3 + 2] * .1; }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    return g;
+  };
+  const pushTri = (arr, ax, ay, az, bx, by, bz, cx, cy, cz) => { arr.push(ax, ay, az, bx, by, bz, cx, cy, cz); };
+  const pushQuad = (arr, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz) => {
+    arr.push(ax, ay, az, bx, by, bz, cx, cy, cz, ax, ay, az, cx, cy, cz, dx, dy, dz);
+  };
+
   // Helper: add a clean non-indexed box (width along X, height along Y, depth along Z) transformed to (cx, yBottom, cz, rotY)
   const addBox = (bucket, lx, ly, lz, cx, yBot, cz, rotY) => {
+    if (lx <= .02 || ly <= .02 || lz <= .02) return;
     const raw = new THREE.BoxGeometry(lx, ly, lz);
     const g = raw.toNonIndexed(); raw.dispose();
     g.translate(0, ly / 2, 0);
@@ -1811,12 +1975,14 @@ function buildOSM3D(meta, osm, P, group, W, H, nearestFn, inMask, pitInfo) {
     bucket.push(g);
   };
 
-  // Helper: extrude one polygon part with buried foundation skirt, clean parapet trim & pit-facing garage bays/canopy
-  const extrudePitPart = (outerRing, innerRings, h, mh, addFacadeDetails) => {
+  // Helper: extrude one polygon part with true OSM roof:shape support (skillion/gabled/round/dome/pyramidal/flat),
+  // buried foundation skirt, multi-story F1 pit facades (garage bays, piers, canopies, Paddock Club glazing, balconies, rooftop modules)
+  const extrudePitPart = (outerRing, innerRings, h, mh, addFacadeDetails, roofMeta = null) => {
     const f = enforceClearance(outerRing);
-    if (f.length < 6 || polyArea(f) < 12) return false;
+    const area = f.length >= 6 ? polyArea(f) : 0;
+    if (f.length < 6 || area < 12) return false;
     pitBuildPolys.push(f);
-    // Compute terrain min/max across vertices so ground-level walls have buried foundations (0 floating corners!)
+
     let yMin = Infinity, yMax = -Infinity;
     for (let i = 0; i < f.length; i += 2) { const y = H(f[i], f[i + 1]); yMin = Math.min(yMin, y); yMax = Math.max(yMax, y); }
     if (!isFinite(yMin)) { yMin = 0; yMax = 0; }
@@ -1824,72 +1990,298 @@ function buildOSM3D(meta, osm, P, group, W, H, nearestFn, inMask, pitInfo) {
     const yBot = isGround ? yMin - 3.0 : yMax + mh;
     const yTop = isGround ? yMax + h : yMax + Math.max(h, mh + .8);
     const depth = Math.max(.6, yTop - yBot);
+    const [pcx, pcz] = centroid(f);
+    placedPartsMeta.push({ cx: pcx, cz: pcz, yTop });
 
-    const shape = new THREE.Shape();
-    shape.moveTo(f[0], -f[1]);
-    for (let i = 2; i < f.length; i += 2) shape.lineTo(f[i], -f[i + 1]);
-    for (const hf of innerRings) {
-      if (hf.length < 6 || !pip(hf[0], hf[1], f)) continue;
-      const hp = new THREE.Path(); hp.moveTo(hf[0], -hf[1]);
-      for (let i = 2; i < hf.length; i += 2) hp.lineTo(hf[i], -hf[i + 1]);
-      shape.holes.push(hp);
-    }
-    let g;
-    try { g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled:false }); } catch { return false; }
-    g.rotateX(-Math.PI / 2); g.translate(0, yBot, 0);
-    for (const gr of g.groups) {
-      const ng = new THREE.BufferGeometry();
-      for (const [name, at] of Object.entries(g.attributes)) ng.setAttribute(name, new THREE.BufferAttribute(at.array.slice(gr.start * at.itemSize, (gr.start + gr.count) * at.itemSize), at.itemSize));
-      (gr.materialIndex === 0 ? roofGeos : wallGeos).push(ng);
-    }
-
-    // Subtle matte parapet trim along the roofline + pit-facing recessed garage bay band & canopy overhang
+    const rs = roofMeta && roofMeta.rs ? String(roofMeta.rs).toLowerCase() : 'flat';
+    const rhRaw = roofMeta && roofMeta.rh ? Number(roofMeta.rh) : 0;
+    const rh = rs !== 'flat' ? Math.min(Math.max(rhRaw || Math.min(4.5, (yTop - (isGround ? yMax : yBot)) * .45), .8), Math.max(.8, depth - .6)) : 0;
     const nv = f.length / 2;
-    // Determine polygon winding in (x, z) so outward edge normal points outside polygon
+
+    // Determine polygon winding in (x, z) so outward edge normals always point outside
     let sArea = 0;
     for (let k = 0; k < nv; k++) { const j = (k + 1) % nv; sArea += f[2 * k] * f[2 * j + 1] - f[2 * j] * f[2 * k + 1]; }
     const wSign = sArea >= 0 ? 1 : -1;
 
+    // ---- Build core massing + real OSM 3D roof geometry
+    let usedCustomRoof = false;
+    const contour = [];
+    for (let k = 0; k < nv; k++) contour.push(new THREE.Vector2(f[2 * k], f[2 * k + 1]));
+
+    if (rs === 'skillion' && rh > .4 && !innerRings.length) {
+      // Real sloped skillion roof following OSM roof:direction (compass deg: 0=North/-Z, 90=East/+X, down-slope direction)
+      let dirX = 0, dirZ = -1;
+      if (roofMeta && roofMeta.rd != null && isFinite(roofMeta.rd)) {
+        const rad = roofMeta.rd * Math.PI / 180;
+        dirX = Math.sin(rad); dirZ = -Math.cos(rad);
+      } else if (pwork.length) {
+        const [, iw] = nearestWork(pcx, pcz);
+        if (iw >= 0) { dirX = -pwork[iw].padX; dirZ = -pwork[iw].padZ; }
+      }
+      let pMin = Infinity, pMax = -Infinity;
+      const projs = new Float64Array(nv);
+      for (let k = 0; k < nv; k++) { const pr = f[2 * k] * dirX + f[2 * k + 1] * dirZ; projs[k] = pr; pMin = Math.min(pMin, pr); pMax = Math.max(pMax, pr); }
+      const span = Math.max(.5, pMax - pMin);
+      const yV = new Float64Array(nv);
+      for (let k = 0; k < nv; k++) yV[k] = Math.max(yBot + .35, yTop - rh * ((projs[k] - pMin) / span));
+
+      let tris = [];
+      try { tris = THREE.ShapeUtils.triangulateShape(contour, []); } catch {}
+      if (tris.length) {
+        const rPos = [], wPos = [];
+        for (const [i0, i1, i2] of tris) {
+          const ax = f[2 * i0], ay = yV[i0], az = f[2 * i0 + 1];
+          const bx = f[2 * i1], by = yV[i1], bz = f[2 * i1 + 1];
+          const cx = f[2 * i2], cy = yV[i2], cz = f[2 * i2 + 1];
+          // Ensure upward-facing normal (ny > 0)
+          const ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+          if (ny >= 0) pushTri(rPos, ax, ay, az, bx, by, bz, cx, cy, cz);
+          else pushTri(rPos, ax, ay, az, cx, cy, cz, bx, by, bz);
+          // Underside cap for elevated hovering skillion roof parts (e.g. Silverstone Wing roof panels)
+          if (!isGround) {
+            if (ny >= 0) pushTri(wPos, ax, yBot, az, cx, yBot, cz, bx, yBot, bz);
+            else pushTri(wPos, ax, yBot, az, bx, yBot, bz, cx, yBot, cz);
+          }
+        }
+        for (let k = 0; k < nv; k++) {
+          const j = (k + 1) % nv;
+          const ax = f[2 * k], az = f[2 * k + 1], bx = f[2 * j], bz = f[2 * j + 1];
+          const mx = (ax + bx) * .5, mz = (az + bz) * .5, ex = bx - ax, ez = bz - az, eL = Math.hypot(ex, ez) || 1;
+          let onx = wSign * ez / eL, onz = -wSign * ex / eL;
+          if (pip(mx + onx * .4, mz + onz * .4, f)) { onx = -onx; onz = -onz; }
+          // Check normal orientation of quad (a_bot, b_bot, b_top, a_top)
+          const qnx = -(bz - az), qnz = (bx - ax);
+          if (qnx * onx + qnz * onz >= 0) pushQuad(wPos, ax, yBot, az, bx, yBot, bz, bx, yV[j], bz, ax, yV[k], az);
+          else pushQuad(wPos, bx, yBot, bz, ax, yBot, az, ax, yV[k], az, bx, yV[j], bz);
+        }
+        const rg = makeNonIdxGeo(rPos), wg = makeNonIdxGeo(wPos);
+        if (rg) roofGeos.push(rg);
+        if (wg) wallGeos.push(wg);
+        usedCustomRoof = true;
+      }
+    } else if ((rs === 'gabled' || rs === 'hipped' || rs === 'pyramidal' || rs === 'dome' || rs === 'round' || rs === 'cone') && rh > .4 && !innerRings.length) {
+      // Vertical walls up to yEave + clean architectural pitched/vaulted roof cap up to yTop
+      const yEave = Math.max(yBot + .6, yTop - rh);
+      const wallDepth = Math.max(.5, yEave - yBot);
+      const shape = new THREE.Shape();
+      shape.moveTo(f[0], -f[1]);
+      for (let i = 2; i < f.length; i += 2) shape.lineTo(f[i], -f[i + 1]);
+      let g = null;
+      try { g = new THREE.ExtrudeGeometry(shape, { depth: wallDepth, bevelEnabled: false }); } catch {}
+      if (g) {
+        g.rotateX(-Math.PI / 2); g.translate(0, yBot, 0);
+        for (const gr of g.groups) {
+          const ng = new THREE.BufferGeometry();
+          for (const [name, at] of Object.entries(g.attributes)) ng.setAttribute(name, new THREE.BufferAttribute(at.array.slice(gr.start * at.itemSize, (gr.start + gr.count) * at.itemSize), at.itemSize));
+          (gr.materialIndex === 0 ? trimGeos : wallGeos).push(ng);
+        }
+        // Build clean multi-ring architectural dome/vault or pitched roof cap from perimeter to centroid apex
+        const rPos = [];
+        const rings = (rs === 'round' || rs === 'dome') ? 4 : 1;
+        for (let r = 0; r < rings; r++) {
+          const t0 = r / rings, t1 = (r + 1) / rings;
+          const h0 = (rs === 'round' || rs === 'dome') ? Math.sin(t0 * Math.PI * .5) * rh : t0 * rh;
+          const h1 = (rs === 'round' || rs === 'dome') ? Math.sin(t1 * Math.PI * .5) * rh : t1 * rh;
+          const s0 = 1 - t0, s1 = 1 - t1;
+          for (let k = 0; k < nv; k++) {
+            const j = (k + 1) % nv;
+            const ax0 = pcx + (f[2 * k] - pcx) * s0, az0 = pcz + (f[2 * k + 1] - pcz) * s0;
+            const bx0 = pcx + (f[2 * j] - pcx) * s0, bz0 = pcz + (f[2 * j + 1] - pcz) * s0;
+            const ax1 = pcx + (f[2 * k] - pcx) * s1, az1 = pcz + (f[2 * k + 1] - pcz) * s1;
+            const bx1 = pcx + (f[2 * j] - pcx) * s1, bz1 = pcz + (f[2 * j + 1] - pcz) * s1;
+            if (r === rings - 1) {
+              const ny = (bz0 - az0) * (pcx - ax0) - (bx0 - ax0) * (pcz - az0);
+              if (ny >= 0) pushTri(rPos, ax0, yEave + h0, az0, bx0, yEave + h0, bz0, pcx, yTop, pcz);
+              else pushTri(rPos, ax0, yEave + h0, az0, pcx, yTop, pcz, bx0, yEave + h0, bz0);
+            } else {
+              const ny = (bz0 - az0) * (ax1 - ax0) - (bx0 - ax0) * (az1 - az0);
+              if (ny >= 0) pushQuad(rPos, ax0, yEave + h0, az0, bx0, yEave + h0, bz0, bx1, yEave + h1, bz1, ax1, yEave + h1, az1);
+              else pushQuad(rPos, bx0, yEave + h0, bz0, ax0, yEave + h0, az0, ax1, yEave + h1, az1, bx1, yEave + h1, bz1);
+            }
+          }
+        }
+        const rg = makeNonIdxGeo(rPos);
+        if (rg) roofGeos.push(rg);
+        usedCustomRoof = true;
+      }
+    }
+
+    if (!usedCustomRoof) {
+      const shape = new THREE.Shape();
+      shape.moveTo(f[0], -f[1]);
+      for (let i = 2; i < f.length; i += 2) shape.lineTo(f[i], -f[i + 1]);
+      for (const hf of innerRings) {
+        if (hf.length < 6 || !pip(hf[0], hf[1], f)) continue;
+        const hp = new THREE.Path(); hp.moveTo(hf[0], -hf[1]);
+        for (let i = 2; i < hf.length; i += 2) hp.lineTo(hf[i], -hf[i + 1]);
+        shape.holes.push(hp);
+      }
+      let g;
+      try { g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled:false }); } catch { return false; }
+      g.rotateX(-Math.PI / 2); g.translate(0, yBot, 0);
+      for (const gr of g.groups) {
+        const ng = new THREE.BufferGeometry();
+        for (const [name, at] of Object.entries(g.attributes)) ng.setAttribute(name, new THREE.BufferAttribute(at.array.slice(gr.start * at.itemSize, (gr.start + gr.count) * at.itemSize), at.itemSize));
+        (gr.materialIndex === 0 ? roofGeos : wallGeos).push(ng);
+      }
+    }
+
+    // ---- Multi-story Architectural F1 Facade Detailing (pit front, rear paddock, end gables & flat-roof parapets)
+    let longestEdge = null;
     for (let k = 0; k < nv; k++) {
       const j = (k + 1) % nv;
       const ax = f[2 * k], az = f[2 * k + 1], bx = f[2 * j], bz = f[2 * j + 1];
       const ex = bx - ax, ez = bz - az, eL = Math.hypot(ex, ez);
       if (eL < 2.0) continue;
+      if (!longestEdge || eL > longestEdge.eL) longestEdge = { ax, az, bx, bz, ex, ez, eL };
       const mx = (ax + bx) * .5, mz = (az + bz) * .5;
       const ang = -Math.atan2(ez, ex);
       // Outward unit normal in XZ
       let onx = wSign * ez / eL, onz = -wSign * ex / eL;
       if (pip(mx + onx * .5, mz + onz * .5, f)) { onx = -onx; onz = -onz; }
-      // Crisp roofline parapet band
-      addBox(trimGeos, eL + .2, .55, .45, mx - onx * .15, yTop - .15, mz - onz * .15, ang);
 
-      // Pit-facing facade detailing (ground-level garage bay recess + pilasters + cantilevered canopy overhang)
-      if (addFacadeDetails && isGround && eL >= 10 && pwork.length) {
+      // Crisp flat-roof parapet coping (only on flat roofs)
+      if (!usedCustomRoof) {
+        addBox(trimGeos, eL + .24, .58, .48, mx - onx * .16, yTop - .14, mz - onz * .16, ang);
+      }
+
+      // Detailed architectural facades on ground-based pit walls (all 4 sides!)
+      if (addFacadeDetails && isGround && eL >= 8 && pwork.length) {
         const [dw, iw] = nearestWork(mx, mz);
-        if (iw >= 0 && dw <= 24) {
-          const wpt = pwork[iw];
-          const toPitX = wpt.x - mx, toPitZ = wpt.z - mz, tpl = Math.hypot(toPitX, toPitZ) || 1;
-          const faceDot = (onx * toPitX + onz * toPitZ) / tpl;
-          if (faceDot > .55) {
-            const yGrd = Math.max(H(ax, az), H(bx, bz), H(mx, mz));
-            const bayH = Math.min(3.5, Math.max(2.2, (yTop - yGrd) * .36));
-            // Recessed matte dark-grey garage bay band
-            addBox(garageGeos, Math.max(2, eL - 1.6), bayH, .22, mx + onx * .08, yGrd - .4, mz + onz * .08, ang);
-            // Clean architectural pilasters dividing garage bays (~7.5 m pitch)
-            const nPil = Math.max(2, Math.floor(eL / 7.5));
-            for (let p = 0; p <= nPil; p++) {
-              const u = (p / nPil - .5) * (eL - 1.2);
-              const px = mx + (ex / eL) * u + onx * .22, pz = mz + (ez / eL) * u + onz * .22;
-              addBox(wallGeos, .42, bayH + .4, .32, px, yGrd - .4, pz, ang);
-            }
-            // Cantilevered matte light-grey pit canopy overhang (clamped to stay >= 2.55 m clear of pit lane!)
-            const dPitEdge = pitInfo ? pitInfo.nearest(mx, mz, 40)[0] - PITW : dw - PITW;
-            const dTrkEdge = nearestFn(mx, mz, 40)[0] - W;
-            const canopyD = Math.min(2.2, Math.max(0, Math.min(dPitEdge, dTrkEdge) - 2.65));
-            if (canopyD >= .65 && yTop - yGrd > bayH + 1.2) {
-              addBox(trimGeos, eL - .4, .42, canopyD, mx + onx * (canopyD * .5), yGrd + bayH + .35, mz + onz * (canopyD * .5), ang);
+        if (iw < 0 || dw > 75) continue;
+        const wpt = pwork[iw];
+        const toPitX = wpt.x - mx, toPitZ = wpt.z - mz, tpl = Math.hypot(toPitX, toPitZ) || 1;
+        const faceDot = (onx * toPitX + onz * toPitZ) / tpl;
+        const yGrd = Math.max(H(ax, az), H(bx, bz), H(mx, mz));
+        const Hclr = yTop - yGrd;
+        if (Hclr < 3.4) continue;
+        const nFloors = Math.max(1, Math.min(4, Math.round(Hclr / 3.7)));
+        const bayH = Math.min(3.6, Math.max(2.6, Hclr * (nFloors === 1 ? .62 : .34)));
+        const upperSpan = Math.max(0, Hclr - bayH - .75);
+        const nUpper = Math.max(0, nFloors - 1);
+        const flH = nUpper > 0 ? upperSpan / nUpper : 0;
+
+        if (faceDot > .52 && dw <= 28) {
+          // === PIT-FACING MAIN FACADE (Garages + Canopy + Paddock Club Curtain Wall + 2nd-Floor Viewing Terrace + Roof Wing) ===
+          frontFacades.push({ ax, az, bx, bz, mx, mz, ex, ez, eL, onx, onz, ang, yGrd, yTop, poly: f });
+
+          // 1. Ground Floor: Deep recessed matte dark-charcoal F1 pit garage openings
+          const garLen = Math.max(2, eL - 1.4);
+          addBox(garageGeos, garLen, bayH, .28, mx + onx * .08, yGrd - .45, mz + onz * .08, ang);
+          // Structural architectural piers dividing pit garages at real ~6.8 m F1 double-garage pitch
+          const nBays = Math.max(2, Math.round(garLen / 6.8));
+          const ux = ex / eL, uz = ez / eL;
+          for (let p = 0; p <= nBays; p++) {
+            const u = (p / nBays - .5) * garLen;
+            addBox(wallGeos, .56, bayH + .45, .36, mx + ux * u + onx * .20, yGrd - .45, mz + uz * u + onz * .20, ang);
+          }
+          // Garage overhead lintel / team-signage fascia band (brand-free clean matte white)
+          addBox(roofGeos, eL + .1, .62, .38, mx + onx * .16, yGrd + bayH - .05, mz + onz * .16, ang);
+          // Slim brushed-metal roller-door header rail
+          addBox(accentGeos, garLen, .16, .24, mx + onx * .20, yGrd + bayH - .20, mz + onz * .20, ang);
+
+          // Safe overhang clearance strictly >= 2.65 m from both pit lane and main track!
+          const dPitEdge = pitInfo ? pitInfo.nearest(mx, mz, 45)[0] - PITW : dw - PITW;
+          const dTrkEdge = nearestFn(mx, mz, 45)[0] - W;
+          const safeOver = Math.max(0, Math.min(dPitEdge, dTrkEdge) - 2.65);
+
+          // 2. Cantilevered 1st-Floor Pit-Lane Canopy over pit apron (with structural ribs)
+          const canopyD = Math.min(2.35, safeOver);
+          if (canopyD >= .65 && Hclr > bayH + 1.0) {
+            const yCan = yGrd + bayH + .42;
+            addBox(trimGeos, eL - .2, .34, canopyD, mx + onx * (canopyD * .5), yCan, mz + onz * (canopyD * .5), ang);
+            addBox(roofGeos, eL, .12, canopyD + .12, mx + onx * (canopyD * .5 + .04), yCan + .32, mz + onz * (canopyD * .5 + .04), ang);
+            const nRibs = Math.max(2, Math.round(eL / 13.6));
+            for (let p = 0; p <= nRibs; p++) {
+              const u = (p / nRibs - .5) * (eL - 1.2);
+              addBox(accentGeos, .22, .22, canopyD * .9, mx + ux * u + onx * (canopyD * .45), yCan - .18, mz + uz * u + onz * (canopyD * .45), ang);
             }
           }
+
+          // 3. Upper Stories (2nd, 3rd, 4th — Continuous Tinted Paddock Club Curtain-Wall Glazing + Mullions + Floor Slabs + Balcony)
+          if (nUpper >= 1 && flH >= 2.2) {
+            for (let fl = 0; fl < nUpper; fl++) {
+              const yFl = yGrd + bayH + .65 + fl * flH;
+              const glassH = Math.max(1.3, flH * .64);
+              const winLen = Math.max(2, eL - 1.6);
+              // Tinted curtain-wall glass ribbon
+              addBox(glassGeos, winLen, glassH, .18, mx + onx * .09, yFl + .28, mz + onz * .09, ang);
+              // Vertical architectural mullions every ~3.4 m
+              const nMul = Math.max(3, Math.round(winLen / 3.4));
+              for (let p = 0; p <= nMul; p++) {
+                const u = (p / nMul - .5) * winLen;
+                addBox(accentGeos, .14, glassH + .08, .26, mx + ux * u + onx * .14, yFl + .24, mz + uz * u + onz * .14, ang);
+              }
+              // Crisp horizontal projected floor slab / spandrel band above each story
+              const ySlab = yFl + glassH + .26;
+              if (ySlab < yTop - .35) {
+                addBox(roofGeos, eL + .18, .44, .46, mx + onx * .18, ySlab, mz + onz * .18, ang);
+              }
+              // 2nd-Floor Cantilevered Paddock Club Viewing Balcony + Glass Balustrade (sits right on the 1st-floor canopy!)
+              if (fl === 0 && canopyD >= 1.1) {
+                const balD = Math.min(1.65, canopyD - .15);
+                addBox(glassGeos, eL - .8, .92, .08, mx + onx * (balD - .08), yGrd + bayH + .84, mz + onz * (balD - .08), ang);
+                addBox(accentGeos, eL - .6, .10, .14, mx + onx * (balD - .08), yGrd + bayH + 1.76, mz + onz * (balD - .08), ang);
+              }
+            }
+          }
+
+          // 4. Deep Cantilevered Architectural Roof Wing Overhang (iconic modern F1 pit-roof silhouette on flat roofs)
+          const roofOver = Math.min(1.9, safeOver);
+          if (!usedCustomRoof && roofOver >= .6 && nFloors >= 2) {
+            addBox(roofGeos, eL + .5, .38, roofOver + .3, mx + onx * (roofOver * .5), yTop + .02, mz + onz * (roofOver * .5), ang);
+            addBox(trimGeos, eL + .5, .18, .22, mx + onx * (roofOver + .05), yTop - .12, mz + onz * (roofOver + .05), ang);
+          }
+        } else if (faceDot < -.52) {
+          // === PADDOCK / REAR FACADE (360-degree architectural realism: service bays + upper Paddock glazing ribbons) ===
+          const winLen = Math.max(2, eL - 2.0);
+          addBox(garageGeos, winLen, bayH * .82, .20, mx + onx * .06, yGrd - .3, mz + onz * .06, ang);
+          const nPiers = Math.max(2, Math.round(winLen / 9.0));
+          const ux = ex / eL, uz = ez / eL;
+          for (let p = 0; p <= nPiers; p++) {
+            const u = (p / nPiers - .5) * winLen;
+            addBox(wallGeos, .75, bayH + .2, .28, mx + ux * u + onx * .14, yGrd - .3, mz + uz * u + onz * .14, ang);
+          }
+          if (nUpper >= 1 && flH >= 2.2) {
+            for (let fl = 0; fl < nUpper; fl++) {
+              const yFl = yGrd + bayH + .65 + fl * flH;
+              const glassH = Math.max(1.2, flH * .56);
+              addBox(glassGeos, winLen, glassH, .16, mx + onx * .08, yFl + .25, mz + onz * .08, ang);
+              addBox(trimGeos, eL + .1, .36, .34, mx + onx * .12, yFl - .12, mz + onz * .12, ang);
+            }
+          }
+        } else if (eL >= 11 && nUpper >= 1 && flH >= 2.2) {
+          // === END GABLE FACADES (Wrap-around horizontal floor bands & upper glazing) ===
+          const winLen = Math.max(2, eL - 2.6);
+          for (let fl = 0; fl < nUpper; fl++) {
+            const yFl = yGrd + bayH + .65 + fl * flH;
+            addBox(glassGeos, winLen, Math.max(1.1, flH * .50), .14, mx + onx * .07, yFl + .28, mz + onz * .07, ang);
+            addBox(trimGeos, eL + .1, .32, .28, mx + onx * .10, yFl - .10, mz + onz * .10, ang);
+          }
+        }
+      }
+    }
+
+    // Subtle rooftop architectural mechanical penthouses / skylight monitors on large flat pit roofs
+    if (!usedCustomRoof && isGround && area >= 1000 && longestEdge && longestEdge.eL >= 35) {
+      const ang = -Math.atan2(longestEdge.ez, longestEdge.ex);
+      const ux = longestEdge.ex / longestEdge.eL, uz = longestEdge.ez / longestEdge.eL;
+      const nMod = Math.min(4, Math.max(2, Math.floor(longestEdge.eL / 55)));
+      const span = longestEdge.eL * .62;
+      for (let m = 0; m < nMod; m++) {
+        const u = nMod === 1 ? 0 : (m / (nMod - 1) - .5) * span;
+        const rx = pcx + ux * u, rz = pcz + uz * u;
+        if (!pip(rx, rz, f)) continue;
+        // Verify all 4 corners (+ 2m margin) of mechanical module lie strictly inside roof footprint
+        const mL = 10.5, mD = 4.0, nx = -uz, nz = ux, hL = mL * .5 + 2.0, hD = mD * .5 + 2.0;
+        if (
+          pip(rx + ux * hL + nx * hD, rz + uz * hL + nz * hD, f) &&
+          pip(rx + ux * hL - nx * hD, rz + uz * hL - nz * hD, f) &&
+          pip(rx - ux * hL + nx * hD, rz - uz * hL + nz * hD, f) &&
+          pip(rx - ux * hL - nx * hD, rz - uz * hL - nz * hD, f)
+        ) {
+          addBox(trimGeos, mL, 1.35, mD, rx, yTop - .05, rz, ang);
+          addBox(accentGeos, mL - .6, .28, mD - .6, rx, yTop + 1.28, rz, ang);
         }
       }
     }
@@ -1996,34 +2388,37 @@ function buildOSM3D(meta, osm, P, group, W, H, nearestFn, inMask, pitInfo) {
           if (owner) matchedParts.push({ e: pe, f0: pf, area: pa, owner, outer: pe.r.filter(r => r[0] === 'o'), inner: pe.r.filter(r => r[0] === 'i') });
         }
 
-        // Only replace a parent building outline with its building:part children when parts actually cover >= 65% of the parent footprint
-        // (universally ignores small rooftop letter-sign polygons mapped as building:part without height tags!)
+        // Only replace a parent building outline with its building:part children when tagged parts cover >= 65% of parent footprint
+        // (universally ignores untagged rooftop letter-sign polygons mapped as building:part!)
         const keptParts = [];
         for (const c of bestCl) {
           const ownParts = matchedParts.filter(mp => mp.owner === c);
-          const partAreaSum = ownParts.reduce((s, mp) => s + mp.area, 0);
+          const taggedParts = ownParts.filter(mp => mp.e.h || mp.e.l || mp.e.mh || mp.e.ml || mp.e.rs);
+          const partAreaSum = taggedParts.reduce((s, mp) => s + mp.area, 0);
           const replacedByParts = partAreaSum >= c.area * .65;
+          const roofMeta = c.e.rs ? { rs: c.e.rs, rh: c.e.rh, rd: c.e.rd, ro: c.e.ro } : null;
           if (!replacedByParts) {
-            const h = c.e.h || (c.e.l ? c.e.l * 3.8 + 1.4 : 11.5);
+            const h = c.e.h || (c.e.l ? c.e.l * 3.8 + 1.4 : 11.8);
             const mh = c.e.mh || (c.e.ml ? c.e.ml * 3.8 : 0);
             for (const [, f] of c.outer) {
-              if (extrudePitPart(f, c.inner.map(r => r[1]), h, mh, true)) selectedCount++;
+              if (extrudePitPart(f, c.inner.map(r => r[1]), h, mh, true, roofMeta)) selectedCount++;
             }
-            // Still keep genuinely elevated/heighted architectural rooftop parts (e.g. race-control pods) above parent roof
-            for (const mp of ownParts) {
+            // Still keep genuinely elevated/heighted architectural rooftop parts (e.g. race-control pods / roof wings)
+            for (const mp of taggedParts) {
               const ph = mp.e.h || (mp.e.l ? mp.e.l * 3.8 + 1.4 : 0);
               const pmh = mp.e.mh || (mp.e.ml ? mp.e.ml * 3.8 : 0);
               if (ph > h + 1.5 || pmh >= 4.0) keptParts.push(mp);
             }
           } else {
-            for (const mp of ownParts) keptParts.push(mp);
+            for (const mp of taggedParts) keptParts.push(mp);
           }
         }
         for (const mp of keptParts) {
-          const h = mp.e.h || (mp.e.l ? mp.e.l * 3.8 + 1.4 : 10.5);
+          const h = mp.e.h || (mp.e.l ? mp.e.l * 3.8 + 1.4 : 10.8);
           const mh = mp.e.mh || (mp.e.ml ? mp.e.ml * 3.8 : 0);
+          const roofMeta = mp.e.rs ? { rs: mp.e.rs, rh: mp.e.rh, rd: mp.e.rd, ro: mp.e.ro } : null;
           for (const [, f] of mp.outer) {
-            if (extrudePitPart(f, mp.inner.map(r => r[1]), h, mh, mh < .5)) { selectedCount++; partCount++; }
+            if (extrudePitPart(f, mp.inner.map(r => r[1]), h, mh, mh < .5, roofMeta)) { selectedCount++; partCount++; }
           }
         }
         pitBldSource = partCount > 0 ? 'osm-parts' : 'osm';
@@ -2038,31 +2433,69 @@ function buildOSM3D(meta, osm, P, group, W, H, nearestFn, inMask, pitInfo) {
     const ux = dx / rawL, uz = dz / rawL;
     let padX = 0, padZ = 0; for (const wp of pwork) { padX += wp.padX; padZ += wp.padZ; }
     const pl = Math.hypot(padX, padZ) || 1; padX /= pl; padZ /= pl;
-    // Orthogonalize pad normal to straight tangent
     const dot = padX * ux + padZ * uz; padX -= ux * dot; padZ -= uz * dot;
     const pl2 = Math.hypot(padX, padZ) || 1; padX /= pl2; padZ /= pl2;
 
-    const L = Math.max(95, Math.min(200, rawL * .85)), D = 18;
+    const L = Math.max(105, Math.min(210, rawL * .85)), D = 19;
     const midX = (a.x + b.x) * .5, midZ = (a.z + b.z) * .5;
-    const offFront = PITW + 4.2;
-    // Construct rectangular footprint on the paddock side of the working straight
+    const offFront = PITW + 4.4;
     const mkRect = (len, depth, off0) => [
       midX - ux * len * .5 + padX * off0, midZ - uz * len * .5 + padZ * off0,
       midX + ux * len * .5 + padX * off0, midZ + uz * len * .5 + padZ * off0,
       midX + ux * len * .5 + padX * (off0 + depth), midZ + uz * len * .5 + padZ * (off0 + depth),
       midX - ux * len * .5 + padX * (off0 + depth), midZ - uz * len * .5 + padZ * (off0 + depth),
     ];
-    if (extrudePitPart(mkRect(L, D, offFront), [], 10.5, 0, true)) selectedCount++;
-    // Upper stepped paddock/race-control tier
-    if (extrudePitPart(mkRect(L * .72, D * .65, offFront + 2.8), [], 13.8, 10.2, false)) { selectedCount++; partCount++; }
+    if (extrudePitPart(mkRect(L, D, offFront), [], 11.4, 0, true)) selectedCount++;
+    if (extrudePitPart(mkRect(L * .72, D * .62, offFront + 3.0), [], 14.8, 11.2, false)) { selectedCount++; partCount++; }
     pitBldSource = 'fallback';
   }
 
-  // Merge all pit building meshes cleanly by material (<= 4 draw calls total!)
+  // Step 4: Universal Start/Finish-Aligned Integrated Race Control / Timing Pavilion
+  // Placed directly atop the pit building aligned with P[0] whenever OSM doesn't already model a taller roof peak/tower there
+  if (frontFacades.length) {
+    let bestF = null, bestPt = null, bestD2 = Infinity;
+    for (const fc of frontFacades) {
+      if (fc.eL < 20) continue;
+      const ux = fc.ex / fc.eL, uz = fc.ez / fc.eL;
+      let t = ((P.x[0] - fc.ax) * ux + (P.z[0] - fc.az) * uz);
+      t = Math.max(9.5, Math.min(fc.eL - 9.5, t));
+      const px = fc.ax + ux * t, pz = fc.az + uz * t;
+      const d2 = (px - P.x[0]) ** 2 + (pz - P.z[0]) ** 2;
+      if (d2 < bestD2) { bestD2 = d2; bestF = fc; bestPt = [px, pz]; }
+    }
+    if (bestF && bestPt && bestD2 < 160 * 160) {
+      // Shift 4.2 m inward from pit-facing facade so the pavilion sits squarely atop the pit roof
+      const rcx = bestPt[0] - bestF.onx * 4.4, rcz = bestPt[1] - bestF.onz * 4.4;
+      const alreadyTall = placedPartsMeta.some(pm => Math.hypot(pm.cx - rcx, pm.cz - rcz) < 28 && pm.yTop > bestF.yTop + 3.0);
+      if (!alreadyTall && pip(rcx, rcz, bestF.poly)) {
+        const yBase = bestF.yTop - .05, ang = bestF.ang;
+        const rcW = Math.min(18, bestF.eL * .22), rcD = 7.6, rcH = 4.6;
+        // Core Race Control block
+        addBox(wallGeos, rcW, rcH, rcD, rcx, yBase, rcz, ang);
+        // 360-degree wrap-around tinted Race Control viewing glass
+        addBox(glassGeos, rcW + .16, 2.5, rcD + .16, rcx, yBase + 1.15, rcz, ang);
+        // Brushed vertical corner & center mullions
+        const ux = bestF.ex / bestF.eL, uz = bestF.ez / bestF.eL;
+        for (const u of [-.48, -.24, 0, .24, .48]) {
+          addBox(accentGeos, .16, 2.65, rcD + .26, rcx + ux * (u * rcW), yBase + 1.08, rcz + uz * (u * rcW), ang);
+        }
+        // Cantilevered architectural Race Control roof wing (overhanging toward pit lane)
+        addBox(roofGeos, rcW + 1.6, .42, rcD + 2.2, rcx + bestF.onx * .55, yBase + rcH - .05, rcz + bestF.onz * .55, ang);
+        addBox(trimGeos, rcW + 1.7, .18, rcD + 2.3, rcx + bestF.onx * .55, yBase + rcH - .22, rcz + bestF.onz * .55, ang);
+        // Sleek architectural telemetry / timing mast
+        addBox(accentGeos, .24, 4.4, .24, rcx - bestF.onx * 1.6, yBase + rcH + .35, rcz - bestF.onz * 1.6, ang);
+        addBox(accentGeos, 1.4, .12, .12, rcx - bestF.onx * 1.6, yBase + rcH + 3.8, rcz - bestF.onz * 1.6, ang);
+      }
+    }
+  }
+
+  // Merge all pit building meshes cleanly by material (<= 6 draw calls total!)
   if (wallGeos.length) { const m = new THREE.Mesh(mergeGeometries(wallGeos), matWall); m.castShadow = m.receiveShadow = true; group.add(m); }
   if (roofGeos.length) { const m = new THREE.Mesh(mergeGeometries(roofGeos), matRoof); m.castShadow = m.receiveShadow = true; group.add(m); }
   if (trimGeos.length) { const m = new THREE.Mesh(mergeGeometries(trimGeos), matTrim); m.castShadow = m.receiveShadow = true; group.add(m); }
   if (garageGeos.length) { const m = new THREE.Mesh(mergeGeometries(garageGeos), matGarage); m.castShadow = false; m.receiveShadow = true; group.add(m); }
+  if (glassGeos.length) { const m = new THREE.Mesh(mergeGeometries(glassGeos), matGlass); m.castShadow = false; m.receiveShadow = true; group.add(m); }
+  if (accentGeos.length) { const m = new THREE.Mesh(mergeGeometries(accentGeos), matAccent); m.castShadow = false; m.receiveShadow = true; group.add(m); }
 
   // Compute pit building audit metrics (strict clearance & zero floating corners)
   let minPitEdge = Infinity, minTrkEdge = Infinity, bcx = 0, bcz = 0, bcnt = 0;
