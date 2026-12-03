@@ -110,13 +110,13 @@
   "pit_lane": {
    "f1_samples": 41740,
    "modelled_in_project": true,
-   "F1_pit_samples_to_project_pit_lane_median_m": 1.28,
+   "F1_pit_samples_to_project_pit_lane_median_m": 0.79,
    "share_of_F1_pit_samples_within_6m_pct": 99.9
   }
  },
  "barriers": {
-  "runs": 124,
-  "generated_runs": 28,
+  "runs": 126,
+  "generated_runs": 30,
   "mapped_runs": 96,
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [
@@ -140,8 +140,32 @@
    ]
   ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 178,
+  "posts_total": 180,
   "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
+ },
+ "pit_lane_geometry": {
+  "exists": true,
+  "source": "osm+openf1",
+  "length_m": 747.0,
+  "width_m": 10.5,
+  "entry_dist_m": 0.0,
+  "exit_dist_m": 0.0,
+  "entry_angle_deg": 11.7,
+  "exit_angle_deg": 1.8,
+  "max_turn_deg": 6.8,
+  "tunnels": [],
+  "terrain_protrusions": 0
+ },
+ "buildings": {
+  "pitBuildingCount": 1,
+  "pitBuildingParts": 0,
+  "pitBuildingSource": "osm",
+  "grandstandCount": 0,
+  "otherBuildingCount": 0,
+  "nonPitBuildingCount": 0,
+  "minDistToPitEdge_m": 3.03,
+  "minDistToTrackEdge_m": 15.31,
+  "maxFloatGap_m": 0
  }
 }

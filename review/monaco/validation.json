@@ -6,20 +6,20 @@
  "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 41.56,
-  "range_m": 41.56,
+  "max_m": 41.47,
+  "range_m": 41.47,
   "max_grade_pct": 9.3,
-  "max_grade_change_pct_per_sample": 0.55,
+  "max_grade_change_pct_per_sample": 0.45,
   "worst_grade_change_at_m": [
-   36.0,
-   2108.0,
-   30.0,
    32.0,
-   28.0
+   34.0,
+   38.0,
+   2110.0,
+   42.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.05,
+  "lap_closure_step_m": 0.03,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 53.81,
@@ -27,7 +27,7 @@
     "max_abs_diff_m": 22.34
    },
    "project height file (web/lid)": {
-    "source_range_m": 41.56,
+    "source_range_m": 41.47,
     "mean_abs_diff_m": 0.0,
     "max_abs_diff_m": 0.0
    }
@@ -101,7 +101,7 @@
   "pit_lane": {
    "f1_samples": 2448,
    "modelled_in_project": true,
-   "F1_pit_samples_to_project_pit_lane_median_m": 3.75,
+   "F1_pit_samples_to_project_pit_lane_median_m": 3.95,
    "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
@@ -125,8 +125,32 @@
    ]
   ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 922,
+  "posts_total": 918,
   "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
+ },
+ "pit_lane_geometry": {
+  "exists": true,
+  "source": "osm+openf1",
+  "length_m": 390.8,
+  "width_m": 9.5,
+  "entry_dist_m": 0.0,
+  "exit_dist_m": 0.0,
+  "entry_angle_deg": 24.0,
+  "exit_angle_deg": 3.4,
+  "max_turn_deg": 14.4,
+  "tunnels": [],
+  "terrain_protrusions": 0
+ },
+ "buildings": {
+  "pitBuildingCount": 2,
+  "pitBuildingParts": 1,
+  "pitBuildingSource": "fallback",
+  "grandstandCount": 0,
+  "otherBuildingCount": 0,
+  "nonPitBuildingCount": 0,
+  "minDistToPitEdge_m": 2.85,
+  "minDistToTrackEdge_m": 2.65,
+  "maxFloatGap_m": 0
  }
 }

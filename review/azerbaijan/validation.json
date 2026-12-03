@@ -6,16 +6,16 @@
  "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 26.77,
-  "range_m": 26.77,
-  "max_grade_pct": 11.1,
-  "max_grade_change_pct_per_sample": 0.75,
+  "max_m": 26.74,
+  "range_m": 26.74,
+  "max_grade_pct": 10.1,
+  "max_grade_change_pct_per_sample": 0.6,
   "worst_grade_change_at_m": [
-   2676.0,
-   2670.0,
    2674.0,
-   2672.0,
-   2678.0
+   2682.0,
+   2678.0,
+   2686.0,
+   2680.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
@@ -23,18 +23,18 @@
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 39.8,
-    "mean_abs_diff_m": 2.86,
+    "mean_abs_diff_m": 2.85,
     "max_abs_diff_m": 9.34
    },
    "project height file (web/lid)": {
-    "source_range_m": 26.77,
+    "source_range_m": 26.74,
     "mean_abs_diff_m": 0.0,
     "max_abs_diff_m": 0.0
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 26.8,
-    "mean_abs_diff_m": 0.01,
-    "max_abs_diff_m": 0.09
+    "mean_abs_diff_m": 0.03,
+    "max_abs_diff_m": 0.57
    }
   }
  },
@@ -99,7 +99,7 @@
   "pit_lane": {
    "f1_samples": 46221,
    "modelled_in_project": true,
-   "F1_pit_samples_to_project_pit_lane_median_m": 1.19,
+   "F1_pit_samples_to_project_pit_lane_median_m": 0.39,
    "share_of_F1_pit_samples_within_6m_pct": 99.4
   }
  },
@@ -110,8 +110,32 @@
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1734,
+  "posts_total": 1735,
   "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
+ },
+ "pit_lane_geometry": {
+  "exists": true,
+  "source": "osm+openf1",
+  "length_m": 731.8,
+  "width_m": 9.5,
+  "entry_dist_m": 0.0,
+  "exit_dist_m": 0.0,
+  "entry_angle_deg": 3.0,
+  "exit_angle_deg": 1.7,
+  "max_turn_deg": 7.8,
+  "tunnels": [],
+  "terrain_protrusions": 0
+ },
+ "buildings": {
+  "pitBuildingCount": 2,
+  "pitBuildingParts": 0,
+  "pitBuildingSource": "osm",
+  "grandstandCount": 0,
+  "otherBuildingCount": 0,
+  "nonPitBuildingCount": 0,
+  "minDistToPitEdge_m": 7.09,
+  "minDistToTrackEdge_m": 12.4,
+  "maxFloatGap_m": 0
  }
 }

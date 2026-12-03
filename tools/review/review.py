@@ -202,9 +202,77 @@ def main(slug):
         d, ii = ctree.query(pit[:, :2]); off = d > Wd + 1
         axs[1].scatter(s[ii[off]], (pit[off, 2] - np.median(pit[off, 2])) * 10, s=2, color="#f39c12", label="F1 pit-lane height ×10 (rel.) at nearest lap distance")
     axs[1].set_xlabel("distance along lap (m)"); axs[1].legend(fontsize=8); axs[1].grid(alpha=.3)
+    # ---------------- pit lane & buildings (Pit Building ONLY) audit
+    pb = W.get("pitBuilding") or {}
+    pl_meta = W.get("pitLane") or {}
+    npb = W.get("nonPitBuildings") or {"grandstands": 0, "otherBuildings": 0}
+    pit_len_m = 0.0; pit_d0 = pit_d1 = pit_a0 = pit_a1 = None
+    if W.get("pit") and len(W["pit"]) >= 4:
+        pp = np.array(W["pit"], dtype=float)
+        pdiffs = np.diff(pp, axis=0)
+        pit_len_m = float(np.hypot(pdiffs[:, 0], pdiffs[:, 1]).sum())
+        d0, i0 = ctree.query(pp[0]); d1, i1 = ctree.query(pp[-1])
+        pit_d0, pit_d1 = round(float(d0), 2), round(float(d1), 2)
+        v0 = pp[min(3, len(pp) - 1)] - pp[0]; v0 = v0 / (np.linalg.norm(v0) + 1e-9)
+        v1 = pp[-1] - pp[max(0, len(pp) - 4)]; v1 = v1 / (np.linalg.norm(v1) + 1e-9)
+        t0 = np.array([-nz[i0], nx[i0]]); t1 = np.array([-nz[i1], nx[i1]])
+        pit_a0 = round(float(np.degrees(np.arccos(np.clip(np.dot(v0, t0), -1.0, 1.0)))), 1)
+        pit_a1 = round(float(np.degrees(np.arccos(np.clip(np.dot(v1, t1), -1.0, 1.0)))), 1)
+    rep["pit_lane_geometry"] = {
+        "exists": bool(W.get("pit") and len(W["pit"]) >= 6),
+        "source": pl_meta.get("src"),
+        "length_m": round(pit_len_m, 1),
+        "width_m": pl_meta.get("width"),
+        "entry_dist_m": pit_d0,
+        "exit_dist_m": pit_d1,
+        "entry_angle_deg": pit_a0,
+        "exit_angle_deg": pit_a1,
+        "max_turn_deg": pl_meta.get("maxTurnDeg"),
+        "tunnels": pl_meta.get("tunnels", []),
+        "terrain_protrusions": pl_meta.get("terrainProtrusions", 0),
+    }
+    rep["buildings"] = {
+        "pitBuildingCount": int(pb.get("count", 0)),
+        "pitBuildingParts": int(pb.get("parts", 0)),
+        "pitBuildingSource": pb.get("source", "none"),
+        "grandstandCount": int(npb.get("grandstands", 0)),
+        "otherBuildingCount": int(npb.get("otherBuildings", 0)),
+        "nonPitBuildingCount": int(npb.get("grandstands", 0)) + int(npb.get("otherBuildings", 0)),
+        "minDistToPitEdge_m": pb.get("minDistToPitEdge"),
+        "minDistToTrackEdge_m": pb.get("minDistToTrackEdge"),
+        "maxFloatGap_m": pb.get("maxFloatGap", 0),
+    }
+
     fig.tight_layout(); fig.savefig(os.path.join(D, "elevation.png"), dpi=110); plt.close(fig)
     json.dump(rep, open(os.path.join(D, "validation.json"), "w"), indent=1)
     print(json.dumps(rep, indent=1))
+    return rep
 
 if __name__ == "__main__":
-    for a in sys.argv[1:]: main(a)
+    args = sys.argv[1:]
+    strict = "--strict" in args
+    slugs = [a for a in args if a != "--strict"]
+    failures = []
+    for a in slugs:
+        rep = main(a)
+        if strict:
+            pg = rep["pit_lane_geometry"]
+            bl = rep["buildings"]
+            br = rep["barriers"]
+            el = rep["elevation"]
+            if not pg["exists"]: failures.append(f"{a}: missing pit lane")
+            if (pg["terrain_protrusions"] or 0) > 0: failures.append(f"{a}: {pg['terrain_protrusions']} terrain protrusions over pit lane")
+            if (pg["max_turn_deg"] or 0) > 25: failures.append(f"{a}: sharp pit turn {pg['max_turn_deg']} deg")
+            if (pg["entry_dist_m"] is None or pg["entry_dist_m"] > 2.0) or (pg["exit_dist_m"] is None or pg["exit_dist_m"] > 2.0): failures.append(f"{a}: pit disconnected d0={pg['entry_dist_m']} d1={pg['exit_dist_m']}")
+            if bl["pitBuildingCount"] < 1: failures.append(f"{a}: pitBuildingCount={bl['pitBuildingCount']}")
+            if bl["nonPitBuildingCount"] != 0: failures.append(f"{a}: nonPitBuildingCount={bl['nonPitBuildingCount']}")
+            if bl["minDistToPitEdge_m"] is not None and bl["minDistToPitEdge_m"] < 2.45: failures.append(f"{a}: pit building too close to pit edge ({bl['minDistToPitEdge_m']}m)")
+            if bl["minDistToTrackEdge_m"] is not None and bl["minDistToTrackEdge_m"] < 2.45: failures.append(f"{a}: pit building too close to track edge ({bl['minDistToTrackEdge_m']}m)")
+            if (bl["maxFloatGap_m"] or 0) > 0: failures.append(f"{a}: floating pit building corner")
+            if len(el["spikes_over_30cm"]) > 0: failures.append(f"{a}: {len(el['spikes_over_30cm'])} height spikes")
+            if len(br["crossing_track_surface"]) > 0: failures.append(f"{a}: barriers crossing track")
+            if len(br["crossing_pit_lane_or_pit_openings"]) > 0: failures.append(f"{a}: barriers crossing pit")
+            if br["lone_posts_not_on_a_fence_run"] > 0: failures.append(f"{a}: lone posts")
+    if strict and failures:
+        sys.stderr.write("STRICT AUDIT FAILED:\n  " + "\n  ".join(failures) + "\n")
+        sys.exit(1)

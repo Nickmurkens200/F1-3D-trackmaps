@@ -9,13 +9,13 @@
   "max_m": 5.18,
   "range_m": 5.18,
   "max_grade_pct": 2.6,
-  "max_grade_change_pct_per_sample": 0.25,
+  "max_grade_change_pct_per_sample": 0.2,
   "worst_grade_change_at_m": [
-   2840.0,
-   2836.0,
    2844.0,
-   2854.0,
-   2848.0
+   2848.0,
+   2840.0,
+   2838.0,
+   3252.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
@@ -46,11 +46,11 @@
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": -0.143,
-   "scale": 1.002,
-   "median": 2.726,
-   "p95": 10.891,
-   "max": 12.93
+   "rotation_deg": -0.15,
+   "scale": 1.003,
+   "median": 2.737,
+   "p95": 10.871,
+   "max": 12.933
   },
   "fastest_laps_used": [
    [
@@ -79,8 +79,8 @@
    ]
   ],
   "project_centreline_to_F1_racing_line_mean_m": 4.06,
-  "p95_m": 11.04,
-  "max_m": 15.27,
+  "p95_m": 11.05,
+  "max_m": 15.25,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
    [
     684.0,
@@ -100,7 +100,7 @@
    [
     1850.0,
     1906.0,
-    9.2
+    9.1
    ],
    [
     2092.0,
@@ -113,9 +113,9 @@
     12.6
    ],
    [
-    2554.0,
-    2606.0,
-    8.1
+    2552.0,
+    2608.0,
+    8.2
    ],
    [
     3256.0,
@@ -134,26 +134,50 @@
    ],
    [
     4558.0,
-    4606.0,
+    4608.0,
     8.1
    ]
   ],
   "pit_lane": {
    "f1_samples": 2828,
    "modelled_in_project": true,
-   "F1_pit_samples_to_project_pit_lane_median_m": 6.84,
-   "share_of_F1_pit_samples_within_6m_pct": 23.3
+   "F1_pit_samples_to_project_pit_lane_median_m": 6.82,
+   "share_of_F1_pit_samples_within_6m_pct": 10.5
   }
  },
  "barriers": {
-  "runs": 20,
-  "generated_runs": 17,
+  "runs": 16,
+  "generated_runs": 13,
   "mapped_runs": 3,
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1428,
+  "posts_total": 1437,
   "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 155
+ },
+ "pit_lane_geometry": {
+  "exists": true,
+  "source": "osm+openf1",
+  "length_m": 883.2,
+  "width_m": 9.5,
+  "entry_dist_m": 0.0,
+  "exit_dist_m": 0.0,
+  "entry_angle_deg": 2.4,
+  "exit_angle_deg": 13.6,
+  "max_turn_deg": 8.6,
+  "tunnels": [],
+  "terrain_protrusions": 0
+ },
+ "buildings": {
+  "pitBuildingCount": 1,
+  "pitBuildingParts": 0,
+  "pitBuildingSource": "osm",
+  "grandstandCount": 0,
+  "otherBuildingCount": 0,
+  "nonPitBuildingCount": 0,
+  "minDistToPitEdge_m": 2.65,
+  "minDistToTrackEdge_m": 21.05,
+  "maxFloatGap_m": 0
  }
 }

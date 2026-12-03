@@ -211,19 +211,23 @@ def extract_openf1_heights(P, F1, slug):
     # Stage 2: Combine with all clean race samples matching h_guide within ±2.0 m
     tk = np.array(F1["track"], dtype=float)
     tk = tk[is_valid_z(tk[:, 2])]
-    # For crossovers (Suzuka), query k=4 nearest segments or pick matching height branch
-    # Fast check: check if track has any self-crossing
     _, ii_near = ctree.query(tk[:, :2])
-    # If Suzuka or tight crossover, also check alternate branch within 20m
-    if slug == "japan":
-        # Check k=8 nearest indices spaced apart; pick the one whose h_guide is closest to z
+    # Universal geometric self-crossing detector (handles figure-8 bridges like Suzuka without hardcoding!)
+    has_crossover = False
+    d_self, i_self = ctree.query(cl[::4], k=16)
+    for row_idx, (ds_row, is_row) in enumerate(zip(d_self, i_self)):
+        base_i = row_idx * 4
+        sep = np.minimum(np.abs(is_row - base_i), n - np.abs(is_row - base_i)) * ds
+        if np.any((ds_row < 18.0) & (sep > 80.0)):
+            has_crossover = True
+            break
+    if has_crossover:
         dists, iis = ctree.query(tk[:, :2], k=12)
         best_i = ii_near.copy()
         for idx_pt in range(len(tk)):
             zpt = tk[idx_pt, 2]
             cands = iis[idx_pt][dists[idx_pt] < 16.0]
             if len(cands) > 1:
-                # Pick candidate with closest h_guide to zpt
                 err = np.abs(h_guide[cands] - zpt)
                 best_i[idx_pt] = cands[int(np.argmin(err))]
         ii_near = best_i
@@ -753,23 +757,32 @@ def main():
             max_stp = float(np.abs(np.diff(np.r_[h_prof, h_prof[0]])).max() * 100)
             max_spk = float(np.abs(h_prof - loop_median(h_prof, 10)).max() * 100)
 
-        # 3. Pit lane (preserve Albert Park's verified pit lane; build for all others)
-        if tid != "au-1953" and F1 is not None:
-            pit_poly = extract_pit_lane(P, W, tid, F1)
-            if pit_poly:
-                T["pit"] = pit_poly
-                T["pitW"] = 5.0 if kind == "street" else 5.5
+        # 3. 100% Universal Pit Lane (all 24 circuits — OpenF1 + OSM, tangent-blended, tunnel-aware)
+        from pit_lane import extract_pit_lane_universal
+        osm_path = os.path.join(ROOT, "web", "osm", tid + ".json")
+        pit_res = extract_pit_lane_universal(P, W, osm_path, F1, is_street=(kind == "street"))
+        if pit_res:
+            T["pit"] = pit_res["pit"]
+            T["pitW"] = pit_res["pitW"]
+            T["pitSrc"] = pit_res["pitSrc"]
+            if pit_res["pitTu"]:
+                T["pitTu"] = pit_res["pitTu"]
+            else:
+                T.pop("pitTu", None)
+        # Remove legacy per-circuit building overrides so every circuit uses the universal pit-building-only engine
+        T.pop("pitb", None)
+        T.pop("noStands", None)
 
-        # 4. Data-driven kerbs (preserve Albert Park's verified kerbs; build for all others)
-        if tid != "au-1953":
-            T["kerbs"] = build_kerbs(P, W, F1, tid)
+        # 4. Data-driven kerbs
+        T["kerbs"] = build_kerbs(P, W, F1, tid)
 
         # 5. Circuit-specific run-offs (painted run-offs + gravel traps + kerbside margins, zero brand names!)
         T["runoffs"] = build_runoffs(P, W, tid, kind)
 
         pit_len = len(T.get("pit", [])) // 2
+        pst = pit_res["stats"] if pit_res else {}
         summary.append(
-            f"{slug:15s} {tid:7s} h_rng={rng_m:6.2f}m grd={max_grd:4.1f}% stp={max_stp:4.1f}cm spk={max_spk:4.1f}cm pit={pit_len:3d}pts kerbs={len(T.get('kerbs', [])):2d} runoffs={len(T.get('runoffs', [])):2d}"
+            f"{slug:15s} {tid:7s} h_rng={rng_m:6.2f}m grd={max_grd:4.1f}% spk={max_spk:4.1f}cm pit={pit_len:3d}pts({pst.get('len_m',0):5.0f}m,{T.get('pitSrc','')},tu={len(T.get('pitTu',[]))}) kerbs={len(T.get('kerbs', [])):2d}"
         )
 
     # Write updated window.TRACKS back into web/index.html
