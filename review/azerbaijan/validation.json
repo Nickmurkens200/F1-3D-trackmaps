@@ -3,55 +3,49 @@
  "id": "az-2016",
  "slug": "azerbaijan",
  "lap_m": 5982.3,
- "elevation_source": "dem-calibrated",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 26.8,
-  "range_m": 26.8,
-  "max_grade_pct": 13.2,
-  "max_grade_change_pct_per_sample": 0.89,
+  "max_m": 26.77,
+  "range_m": 26.77,
+  "max_grade_pct": 11.1,
+  "max_grade_change_pct_per_sample": 0.75,
   "worst_grade_change_at_m": [
-   5752.0,
-   5754.0,
-   5750.0,
-   5748.0,
-   5756.0
+   2676.0,
+   2670.0,
+   2674.0,
+   2672.0,
+   2678.0
   ],
-  "steps_over_25cm": [
-   3676.0,
-   3678.0,
-   3680.0,
-   3682.0,
-   3684.0,
-   3686.0,
-   3688.0,
-   3690.0,
-   3692.0,
-   3694.0
-  ],
+  "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.059,
+  "lap_closure_step_m": 0.0,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 39.8,
-    "mean_abs_diff_m": 1.87,
-    "max_abs_diff_m": 9.58
+    "mean_abs_diff_m": 2.86,
+    "max_abs_diff_m": 9.34
+   },
+   "project height file (web/lid)": {
+    "source_range_m": 26.77,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 26.8,
-    "mean_abs_diff_m": 2.93,
-    "max_abs_diff_m": 9.52
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.09
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": -1.946,
-   "scale": 1.014,
-   "median": 106.098,
-   "p95": 369.746,
-   "max": 508.581
+   "rotation_deg": -0.789,
+   "scale": 0.999,
+   "median": 1.607,
+   "p95": 5.444,
+   "max": 13.697
   },
   "fastest_laps_used": [
    [
@@ -87,110 +81,37 @@
     10
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 11.75,
-  "p95_m": 29.14,
-  "max_m": 33.5,
+  "project_centreline_to_F1_racing_line_mean_m": 2.52,
+  "p95_m": 5.88,
+  "max_m": 14.1,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
    [
-    1638.0,
-    1688.0,
-    8.1
+    4302.0,
+    4468.0,
+    14.1
    ],
    [
-    1944.0,
-    2022.0,
-    11.6
-   ],
-   [
-    2230.0,
-    2402.0,
-    12.6
-   ],
-   [
-    2712.0,
-    2768.0,
-    8.9
-   ],
-   [
-    2874.0,
-    3232.0,
-    15.1
-   ],
-   [
-    3262.0,
-    3418.0,
-    11.3
-   ],
-   [
-    3502.0,
-    3584.0,
-    8.9
-   ],
-   [
-    3604.0,
-    4402.0,
-    23.4
-   ],
-   [
-    4424.0,
-    4584.0,
-    13.4
-   ],
-   [
-    5268.0,
-    5316.0,
-    8.0
-   ],
-   [
-    5334.0,
-    1622.0,
-    18.1
+    5728.0,
+    5776.0,
+    8.5
    ]
   ],
   "pit_lane": {
    "f1_samples": 46221,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 1.19,
+   "share_of_F1_pit_samples_within_6m_pct": 99.4
   }
  },
  "barriers": {
-  "runs": 11,
-  "generated_runs": 7,
+  "runs": 13,
+  "generated_runs": 9,
   "mapped_runs": 4,
-  "crossing_track_surface": [
-   [
-    "wall",
-    "generated",
-    4750.0,
-    -2.96
-   ],
-   [
-    "fence",
-    "generated",
-    2196.0,
-    -3.26
-   ],
-   [
-    "fence",
-    "generated",
-    4750.0,
-    -3.26
-   ]
-  ],
+  "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "wall",
-    "generated",
-    212.0
-   ],
-   [
-    "fence",
-    "generated",
-    212.0
-   ]
-  ],
-  "posts_total": 1994,
-  "lone_posts_not_on_a_fence_run": 14,
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 1734,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

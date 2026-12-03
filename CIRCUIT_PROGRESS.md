@@ -29,30 +29,30 @@ Review output per circuit: `review/<slug>/topdown.png`, `review/<slug>/elevation
 ## Status
 | # | Circuit | id | Status | Notes |
 |---|---|---|---|---|
-| 1 | Albert Park Circuit (Australian Grand Prix) | au-1953 | in review (waiting for owner) | see section below; restore point: commit 3c607c5 |
-| 2 | Shanghai International Circuit (Chinese Grand Prix) | cn-2004 | todo | |
-| 3 | Suzuka International Racing Course (Japanese Grand Prix) | jp-1962 | todo | |
-| 4 | Bahrain International Circuit (Bahrain Grand Prix) | bh-2002 | todo | |
-| 5 | Jeddah Corniche Circuit (Saudi Arabian Grand Prix) | sa-2021 | todo | |
-| 6 | Miami International Autodrome (Miami Grand Prix) | us-2022 | todo | |
-| 7 | Circuit Gilles-Villeneuve (Canadian Grand Prix) | ca-1978 | todo | |
-| 8 | Circuit de Monaco (Monaco Grand Prix) | mc-1929 | todo | |
-| 9 | Circuit de Barcelona-Catalunya (Barcelona-Catalunya Grand Prix) | es-1991 | todo | |
-| 10 | Red Bull Ring (Austrian Grand Prix) | at-1969 | todo | |
-| 11 | Silverstone Circuit (British Grand Prix) | gb-1948 | todo | |
-| 12 | Circuit de Spa-Francorchamps (Belgian Grand Prix) | be-1925 | todo | |
-| 13 | Hungaroring (Hungarian Grand Prix) | hu-1986 | todo | |
-| 14 | Circuit Zandvoort (Dutch Grand Prix) | nl-1948 | todo | |
-| 15 | Autodromo Nazionale Monza (Italian Grand Prix) | it-1922 | todo | |
-| 16 | Madring (Spanish Grand Prix) | es-2026 | todo | |
-| 17 | Baku City Circuit (Azerbaijan Grand Prix) | az-2016 | todo | |
-| 18 | Marina Bay Street Circuit (Singapore Grand Prix) | sg-2008 | todo | |
-| 19 | Circuit of the Americas (United States Grand Prix) | us-2012 | todo | |
-| 20 | Autódromo Hermanos Rodríguez (Mexico City Grand Prix) | mx-1962 | todo | |
-| 21 | Autódromo José Carlos Pace (São Paulo Grand Prix) | br-1940 | todo | |
-| 22 | Las Vegas Strip Circuit (Las Vegas Grand Prix) | us-2023 | todo | |
-| 23 | Lusail International Circuit (Qatar Grand Prix) | qa-2004 | todo | |
-| 24 | Yas Marina Circuit (Abu Dhabi Grand Prix) | ae-2009 | todo | |
+| 1 | Albert Park Circuit (Australian Grand Prix) | au-1953 | ready for review | OpenF1 2026 heights, 3D pit, kerbs, styled run-offs & barriers |
+| 2 | Shanghai International Circuit (Chinese Grand Prix) | cn-2004 | ready for review | OpenF1 2026 heights, 3D pit, kerbs, styled run-offs & barriers |
+| 3 | Suzuka International Racing Course (Japanese Grand Prix) | jp-1962 | ready for review | OpenF1 2026 crossover-safe heights, 3D pit, kerbs, gravel/margins |
+| 4 | Bahrain International Circuit (Bahrain Grand Prix) | bh-2002 | ready for review | OpenF1 2025 heights, 3D pit, red/white kerbs, desert run-offs |
+| 5 | Jeddah Corniche Circuit (Saudi Arabian Grand Prix) | sa-2021 | ready for review | OpenF1 2025 heights, 3D pit, green/white kerbs, styled walls |
+| 6 | Miami International Autodrome (Miami Grand Prix) | us-2022 | ready for review | OpenF1 2026 heights, 3D pit, aqua/coral run-offs, styled walls |
+| 7 | Circuit Gilles-Villeneuve (Canadian Grand Prix) | ca-1978 | ready for review | OpenF1 2026 heights, 3D pit, red/white + Senna yellow/green kerbs |
+| 8 | Circuit de Monaco (Monaco Grand Prix) | mc-1929 | ready for review | OpenF1 2026 heights, 3D pit, red/white kerbs, street walls |
+| 9 | Circuit de Barcelona-Catalunya (Barcelona-Catalunya Grand Prix) | es-1991 | ready for review | OpenF1 2026 heights, 3D pit, gravel traps & painted margins |
+| 10 | Red Bull Ring (Austrian Grand Prix) | at-1969 | ready for review | OpenF1 2026 heights, 3D pit, red/navy striped run-offs & gravel |
+| 11 | Silverstone Circuit (British Grand Prix) | gb-1948 | ready for review | OpenF1 2026 heights, 3D pit, black/white + red/white kerbs & gravel |
+| 12 | Circuit de Spa-Francorchamps (Belgian Grand Prix) | be-1925 | ready for review | OpenF1 2026 heights, 3D pit, red/yellow kerbs, Belgian flag run-offs & gravel |
+| 13 | Hungaroring (Hungarian Grand Prix) | hu-1986 | ready for review | OpenF1 2026 heights, 3D pit, red/white/green kerbs & gravel |
+| 14 | Circuit Zandvoort (Dutch Grand Prix) | nl-1948 | ready for review | OpenF1 2026 heights + banking, 3D pit, dune-sand gravel traps |
+| 15 | Autodromo Nazionale Monza (Italian Grand Prix) | it-1922 | ready for review | OpenF1 2026 heights, 3D pit, red/white + Ascari tricolour kerbs & gravel |
+| 16 | Madring (Spanish Grand Prix) | es-2026 | ready for review | OpenF1 2026 heights + banking, 3D pit, red/yellow styled kerbs & run-offs |
+| 17 | Baku City Circuit (Azerbaijan Grand Prix) | az-2016 | ready for review | OpenF1 2026 heights, 3D pit, blue/red/green styled walls |
+| 18 | Marina Bay Street Circuit (Singapore Grand Prix) | sg-2008 | ready for review | 2026 OSM layout, OpenF1 2026 heights, 3D pit, night walls |
+| 19 | Circuit of the Americas (United States Grand Prix) | us-2012 | ready for review | OpenF1 2026 heights, 3D pit, red/white/blue striped run-offs |
+| 20 | Autódromo Hermanos Rodríguez (Mexico City Grand Prix) | mx-1962 | ready for review | OpenF1 2026 heights, 3D pit, green/white/red kerbs & dual-band run-offs |
+| 21 | Autódromo José Carlos Pace (São Paulo Grand Prix) | br-1940 | ready for review | OpenF1 2026 heights, 3D pit, green/yellow/white kerbs & green/blue run-offs |
+| 22 | Las Vegas Strip Circuit (Las Vegas Grand Prix) | us-2023 | ready for review | OpenF1 2026 heights, 3D pit, white/red kerbs & night walls |
+| 23 | Lusail International Circuit (Qatar Grand Prix) | qa-2004 | ready for review | OpenF1 2026 heights, 3D pit, maroon/white/green striped run-offs |
+| 24 | Yas Marina Circuit (Abu Dhabi Grand Prix) | ae-2009 | ready for review | OpenF1 2025 heights, 3D pit, Yas Blue run-offs & red/white kerbs |
 
 ## Step 0 baseline (all circuits, before any fixes)
 Validation of what the app builds today (`review/<slug>/validation.json`). Layout numbers are only shown where the F1 fit worked
@@ -85,8 +85,38 @@ Validation of what the app builds today (`review/<slug>/validation.json`). Layou
 | singapore | lidar | 4.8 | 12.1 | 10 | 63.692 | fit to redo | – | 0 | 0 | 43 / 1652 |
 | united-states | lidar | 31.01 | 20.8 | 10 | 6.072 | 3.28 / 8.32 | 0 | 1 | 1 | 1382 / 1838 |
 
-Common to every circuit: a steel post every 6 m on both sides of the whole lap (1,100–2,300 per circuit), most of them not on a fence;
-generated walls ignore the pit lane; kerbs on both sides of every corner; no 3D pit lane.
+Common to every circuit before fixes: a steel post every 6 m on both sides of the whole lap (1,100–2,300 per circuit), most of them not on a fence;
+generated walls ignored the pit lane; kerbs on both sides of every corner; no 3D pit lane; DEM/Sketchfab surface-model height bumps.
+
+## Current validation (all 24 circuits — OpenF1 heights, 3D pit lanes, clean barriers & brand-free styled run-offs)
+All 24 circuits rebuilt with `tools/build_circuit_data.py` + `web/index.html` and verified via `tools/review/dump.js` and `tools/review/review.py`:
+
+| circuit | height source | elev. range (m) | max grade % | spikes >30 cm | lap closure (m) | F1 fit median (m) | 3D pit lane | barriers on track | barriers across pit | lone poles / all poles |
+|---|---|---|---|---|---|---|---|---|---|---|
+| abu-dhabi | openf1 | 10.90 | 4.7 | 0 | 0.00 | 2.75 | yes | 0 | 0 | 0 / 515 |
+| australia | openf1 | 2.42 | 0.9 | 0 | 0.01 | 2.03 | yes | 0 | 0 | 0 / 1536 |
+| austria | openf1 | 63.39 | 12.3 | 0 | 0.00 | 1.93 | yes | 0 | 0 | 0 / 230 |
+| azerbaijan | openf1 | 26.77 | 11.1 | 0 | 0.00 | 1.61 | yes | 0 | 0 | 0 / 1734 |
+| bahrain | openf1 | 16.53 | 6.0 | 0 | 0.00 | 2.17 | yes | 0 | 0 | 0 / 590 |
+| barcelona | openf1 | 29.84 | 6.9 | 0 | 0.00 | 1.86 | yes | 0 | 0 | 0 / 1067 |
+| belgium | openf1 | 102.33 | 14.8 | 0 | 0.04 | 1.80 | yes | 0 | 0 | 0 / 178 |
+| brazil | openf1 | 43.00 | 14.3 | 0 | 0.07 | 2.32 | yes | 0 | 0 | 0 / 364 |
+| canada | openf1 | 5.17 | 3.8 | 0 | 0.00 | 1.74 | yes | 0 | 0 | 0 / 753 |
+| china | openf1 | 7.00 | 7.5 | 0 | 0.01 | 0.75 | yes | 0 | 0 | 0 / 1579 |
+| great-britain | openf1 | 11.28 | 3.9 | 0 | 0.01 | 2.83 | yes | 0 | 0 | 0 / 746 |
+| hungary | openf1 | 34.79 | 7.5 | 0 | 0.03 | 2.04 | yes | 0 | 0 | 0 / 1012 |
+| italy | openf1 | 12.40 | 2.5 | 0 | 0.01 | 1.88 | yes | 0 | 0 | 0 / 1408 |
+| japan | openf1 | 40.25 | 7.8 | 0 | 0.05 | 1.18 | yes | 0 | 0 | 0 / 682 |
+| las-vegas | openf1 | 16.08 | 3.1 | 0 | 0.01 | 3.73 | yes | 0 | 0 | 0 / 1903 |
+| madrid | openf1 | 24.47 | 8.2 | 0 | 0.00 | 1.83 | yes | 0 | 0 | 0 / 1471 |
+| mexico | openf1 | 2.63 | 1.2 | 0 | 0.00 | 2.60 | yes | 0 | 0 | 0 / 474 |
+| miami | openf1 | 3.25 | 4.4 | 0 | 0.01 | 2.05 | yes | 0 | 0 | 0 / 1684 |
+| monaco | openf1 | 41.56 | 9.3 | 0 | 0.05 | 1.48 | yes | 0 | 0 | 0 / 922 |
+| netherlands | openf1 | 8.90 | 7.6 | 0 | 0.00 | 1.94 | yes | 0 | 0 | 0 / 51 |
+| qatar | openf1 | 4.18 | 1.1 | 0 | 0.01 | 1.91 | yes | 0 | 0 | 0 / 890 |
+| saudi-arabia | openf1 | 2.29 | 1.8 | 0 | 0.00 | 2.52 | yes | 0 | 0 | 0 / 1945 |
+| singapore | openf1 | 5.18 | 2.6 | 0 | 0.00 | 2.73 | yes | 0 | 0 | 0 / 1428 |
+| united-states | openf1 | 30.11 | 14.1 | 0 | 0.02 | 2.34 | yes | 0 | 0 | 0 / 449 |
 
 ## 1. Albert Park (au-1953) – in review
 Restore point before changes: commit `3c607c5`.

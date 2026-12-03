@@ -63,8 +63,14 @@ def main(slug):
         refs["Terrain DEM (AWS Terrain Tiles, surface model)"] = prof
     lid = os.path.join(ROOT, "web", "lid", W["id"] + ".json")
     if os.path.exists(lid):
-        L = np.array(json.load(open(lid)), dtype=float).reshape(-1, 3); lt = spatial.cKDTree(L[:, :2] / 4)
-        d, ii = lt.query(cl); v = L[ii, 2] / 10; v[d > 7] = np.nan; refs["project height file (web/lid)"] = v
+        raw_lid = json.load(open(lid))
+        if isinstance(raw_lid, dict) and "s" in raw_lid:
+            arr = np.array(raw_lid["s"], dtype=float) / 100.0
+            v = np.interp(np.linspace(0, len(arr), n, endpoint=False), np.arange(len(arr)), arr, period=len(arr))
+            refs["project height file (web/lid)"] = v
+        else:
+            L = np.array(raw_lid, dtype=float).reshape(-1, 3); lt = spatial.cKDTree(L[:, :2] / 4)
+            d, ii = lt.query(cl); v = L[ii, 2] / 10; v[d > 7] = np.nan; refs["project height file (web/lid)"] = v
     # Sketchfab reference model profile (our tracks/ folder), fitted onto this centre line by translation
     import glob as _g
     for tp in _g.glob(os.path.join(ROOT, "tracks", "*", "sketchfab-reference", "track-profile.json")):

@@ -3,40 +3,114 @@
  "id": "bh-2002",
  "slug": "bahrain",
  "lap_m": 5426.8,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 16.7,
-  "range_m": 16.7,
-  "max_grade_pct": 5.0,
-  "max_grade_change_pct_per_sample": 1.42,
+  "max_m": 16.53,
+  "range_m": 16.53,
+  "max_grade_pct": 6.0,
+  "max_grade_change_pct_per_sample": 0.35,
   "worst_grade_change_at_m": [
-   248.0,
-   244.0,
-   240.0,
-   112.0,
-   242.0
+   2582.0,
+   2580.0,
+   2578.0,
+   2584.0,
+   2586.0
   ],
   "steps_over_25cm": [],
-  "spikes_over_30cm": [
-   240.0,
-   242.0,
-   244.0,
-   246.0,
-   248.0
-  ],
-  "lap_closure_step_m": 0.114,
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.0,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 23.02,
-    "mean_abs_diff_m": 1.76,
-    "max_abs_diff_m": 6.71
+    "mean_abs_diff_m": 1.73,
+    "max_abs_diff_m": 7.1
    },
-   "Sketchfab reference model": {
-    "source_range_m": 16.7,
-    "mean_abs_diff_m": 0.37,
-    "max_abs_diff_m": 2.19
+   "project height file (web/lid)": {
+    "source_range_m": 16.53,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (04-bahrain-sakhir)": {
+    "source_range_m": 16.64,
+    "mean_abs_diff_m": 2.68,
+    "max_abs_diff_m": 5.14
+   },
+   "F1 car positions (OpenF1 Z, 2025)": {
+    "source_range_m": 16.5,
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.16
    }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": -0.29,
+   "scale": 0.998,
+   "median": 2.167,
+   "p95": 7.392,
+   "max": 14.815
+  },
+  "fastest_laps_used": [
+   [
+    89.841,
+    81
+   ],
+   [
+    90.009,
+    63
+   ],
+   [
+    90.175,
+    16
+   ],
+   [
+    90.213,
+    12
+   ],
+   [
+    90.216,
+    10
+   ],
+   [
+    90.267,
+    4
+   ],
+   [
+    90.423,
+    1
+   ],
+   [
+    90.68,
+    55
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 3.0,
+  "p95_m": 7.21,
+  "max_m": 14.82,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    544.0,
+    604.0,
+    10.9
+   ],
+   [
+    1332.0,
+    1420.0,
+    14.8
+   ],
+   [
+    4741.0,
+    4817.0,
+    12.8
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 10470,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 1.64,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
@@ -49,12 +123,12 @@
     "tecpro",
     "generated",
     2600.0,
-    0.35
+    0.15
    ]
   ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1810,
-  "lone_posts_not_on_a_fence_run": 1078,
+  "posts_total": 590,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 170
  }
 }

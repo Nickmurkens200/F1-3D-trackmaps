@@ -3,60 +3,54 @@
  "id": "cn-2004",
  "slug": "china",
  "lap_m": 5466.7,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 4.6,
-  "range_m": 4.6,
-  "max_grade_pct": 7.4,
-  "max_grade_change_pct_per_sample": 1.86,
+  "max_m": 7.0,
+  "range_m": 7.0,
+  "max_grade_pct": 7.5,
+  "max_grade_change_pct_per_sample": 0.3,
   "worst_grade_change_at_m": [
-   4001.0,
-   4005.0,
-   4019.0,
-   4015.0,
-   3997.0
+   480.0,
+   468.0,
+   456.0,
+   386.0,
+   402.0
   ],
   "steps_over_25cm": [],
-  "spikes_over_30cm": [
-   1344.0,
-   1346.0,
-   1348.0,
-   1350.0,
-   1352.0,
-   1354.0,
-   1364.0,
-   1366.0,
-   1368.0,
-   1370.0
-  ],
-  "lap_closure_step_m": 0.002,
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.01,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 8.25,
-    "mean_abs_diff_m": 1.3,
-    "max_abs_diff_m": 6.3
+    "mean_abs_diff_m": 1.6,
+    "max_abs_diff_m": 8.79
    },
-   "Sketchfab reference model": {
-    "source_range_m": 5.6,
-    "mean_abs_diff_m": 0.33,
-    "max_abs_diff_m": 2.68
+   "project height file (web/lid)": {
+    "source_range_m": 7.0,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (02-china-shanghai)": {
+    "source_range_m": 5.65,
+    "mean_abs_diff_m": 0.82,
+    "max_abs_diff_m": 3.89
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 7.08,
-    "mean_abs_diff_m": 1.03,
-    "max_abs_diff_m": 4.16
+    "mean_abs_diff_m": 0.02,
+    "max_abs_diff_m": 0.21
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": -0.782,
-   "scale": 1.004,
-   "median": 7.188,
-   "p95": 109.565,
-   "max": 162.157
+   "rotation_deg": -0.816,
+   "scale": 1.0,
+   "median": 0.747,
+   "p95": 2.139,
+   "max": 2.495
   },
   "fastest_laps_used": [
    [
@@ -92,31 +86,33 @@
     3
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 2.61,
-  "p95_m": 4.27,
-  "max_m": 8.36,
+  "project_centreline_to_F1_racing_line_mean_m": 1.41,
+  "p95_m": 3.44,
+  "max_m": 8.49,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
   "pit_lane": {
    "f1_samples": 79,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 12.55,
+   "share_of_F1_pit_samples_within_6m_pct": 0.0
   }
  },
  "barriers": {
-  "runs": 16,
-  "generated_runs": 7,
+  "runs": 17,
+  "generated_runs": 8,
   "mapped_runs": 9,
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [
    [
     "tecpro",
     "generated",
-    4429.0,
-    0.57
+    4431.0,
+    0.34
    ]
   ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1822,
-  "lone_posts_not_on_a_fence_run": 115,
+  "posts_total": 1579,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

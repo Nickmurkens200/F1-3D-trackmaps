@@ -3,63 +3,54 @@
  "id": "ca-1978",
  "slug": "canada",
  "lap_m": 4368.2,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 8.7,
-  "range_m": 8.7,
-  "max_grade_pct": 10.4,
-  "max_grade_change_pct_per_sample": 2.14,
+  "max_m": 5.17,
+  "range_m": 5.17,
+  "max_grade_pct": 3.8,
+  "max_grade_change_pct_per_sample": 0.15,
   "worst_grade_change_at_m": [
-   3128.0,
-   3124.0,
-   3126.0,
-   3048.0,
-   3050.0
+   912.0,
+   896.0,
+   584.0,
+   1034.0,
+   1044.0
   ],
-  "steps_over_25cm": [
-   3106.0,
-   3108.0
-  ],
-  "spikes_over_30cm": [
-   76.0,
-   78.0,
-   80.0,
-   82.0,
-   676.0,
-   678.0,
-   680.0,
-   750.0,
-   752.0,
-   754.0
-  ],
-  "lap_closure_step_m": 0.114,
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.0,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 6.04,
-    "mean_abs_diff_m": 1.76,
-    "max_abs_diff_m": 6.84
+    "mean_abs_diff_m": 1.67,
+    "max_abs_diff_m": 3.67
    },
-   "Sketchfab reference model": {
-    "source_range_m": 8.8,
-    "mean_abs_diff_m": 0.13,
-    "max_abs_diff_m": 2.4
+   "project height file (web/lid)": {
+    "source_range_m": 5.17,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (06-canada-montreal)": {
+    "source_range_m": 8.74,
+    "mean_abs_diff_m": 1.5,
+    "max_abs_diff_m": 4.24
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 5.2,
-    "mean_abs_diff_m": 1.45,
-    "max_abs_diff_m": 4.18
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.1
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": 1.022,
-   "scale": 1.008,
-   "median": 8.973,
-   "p95": 175.184,
-   "max": 341.004
+   "rotation_deg": 1.22,
+   "scale": 1.0,
+   "median": 1.739,
+   "p95": 6.516,
+   "max": 8.596
   },
   "fastest_laps_used": [
    [
@@ -95,100 +86,35 @@
     16
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 2.94,
-  "p95_m": 6.39,
-  "max_m": 9.52,
+  "project_centreline_to_F1_racing_line_mean_m": 2.49,
+  "p95_m": 6.35,
+  "max_m": 9.14,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
    [
-    132.0,
-    204.0,
-    9.5
+    322.0,
+    416.0,
+    9.1
    ]
   ],
   "pit_lane": {
    "f1_samples": 68194,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 2.69,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
-  "runs": 67,
-  "generated_runs": 30,
-  "mapped_runs": 37,
-  "crossing_track_surface": [
-   [
-    "jersey_barrier",
-    "OSM",
-    1258.0,
-    -0.96
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    1126.0,
-    -0.67
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    3686.0,
-    -0.47
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    2672.0,
-    -0.34
-   ],
-   [
-    "guard_rail",
-    "OSM",
-    1218.0,
-    -1.03
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    2110.0,
-    -0.58
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    2398.0,
-    -0.31
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    2472.0,
-    -0.99
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    3432.0,
-    -0.45
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    3880.0,
-    -0.56
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    4012.0,
-    -0.34
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    3470.0,
-    -0.43
-   ]
-  ],
+  "runs": 77,
+  "generated_runs": 44,
+  "mapped_runs": 33,
+  "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [
+   [
+    "jersey_barrier",
+    "OSM",
+    1076.0,
+    0.63
+   ],
    [
     "jersey_barrier",
     "OSM",
@@ -198,25 +124,37 @@
    [
     "jersey_barrier",
     "OSM",
-    2704.0,
-    -0.17
-   ],
-   [
-    "jersey_barrier",
-    "OSM",
-    260.0,
-    -0.08
+    2634.0,
+    0.66
    ],
    [
     "guard_rail",
     "OSM",
-    736.0,
-    0.46
+    1264.0,
+    0.78
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    1834.0,
+    0.42
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    2734.0,
+    0.62
+   ],
+   [
+    "jersey_barrier",
+    "OSM",
+    3410.0,
+    0.63
    ]
   ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1456,
-  "lone_posts_not_on_a_fence_run": 1002,
+  "posts_total": 753,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

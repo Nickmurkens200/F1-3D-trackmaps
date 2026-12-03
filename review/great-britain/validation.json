@@ -3,44 +3,54 @@
  "id": "gb-1948",
  "slug": "great-britain",
  "lap_m": 5888.9,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 11.3,
-  "range_m": 11.3,
-  "max_grade_pct": 7.3,
-  "max_grade_change_pct_per_sample": 1.14,
+  "max_m": 11.28,
+  "range_m": 11.28,
+  "max_grade_pct": 3.9,
+  "max_grade_change_pct_per_sample": 0.15,
   "worst_grade_change_at_m": [
-   3010.0,
-   3012.0,
-   3014.0,
-   3030.0,
-   3032.0
+   4063.0,
+   3947.0,
+   2448.0,
+   2478.0,
+   5241.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.015,
+  "lap_closure_step_m": 0.01,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 12.62,
-    "mean_abs_diff_m": 0.69,
-    "max_abs_diff_m": 1.92
+    "mean_abs_diff_m": 0.68,
+    "max_abs_diff_m": 2.26
    },
-   "Sketchfab reference model": {
+   "project height file (web/lid)": {
+    "source_range_m": 11.28,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (10-britain-silverstone)": {
+    "source_range_m": 11.32,
+    "mean_abs_diff_m": 0.33,
+    "max_abs_diff_m": 2.78
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 11.3,
-    "mean_abs_diff_m": 0.04,
-    "max_abs_diff_m": 2.54
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.05
    }
   }
  },
  "layout": {
   "f1_fit": {
-   "mirror": 1,
-   "rotation_deg": 56.834,
-   "scale": 0.967,
-   "median": 61.545,
-   "p95": 461.371,
-   "max": 478.197
+   "mirror": -1,
+   "rotation_deg": 1.336,
+   "scale": 0.997,
+   "median": 2.83,
+   "p95": 8.206,
+   "max": 9.657
   },
   "fastest_laps_used": [
    [
@@ -66,82 +76,44 @@
    [
     88.877,
     1
-   ],
-   [
-    88.893,
-    3
-   ],
-   [
-    89.032,
-    81
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 150.51,
-  "p95_m": 379.23,
-  "max_m": 463.85,
+  "project_centreline_to_F1_racing_line_mean_m": 3.84,
+  "p95_m": 8.56,
+  "max_m": 11.71,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
    [
-    4227.0,
-    4205.0,
-    352.7
+    238.0,
+    292.0,
+    11.7
+   ],
+   [
+    860.0,
+    908.0,
+    10.8
+   ],
+   [
+    4987.0,
+    5035.0,
+    10.4
    ]
   ],
   "pit_lane": {
-   "f1_samples": 52701,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 7845,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 3.53,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
-  "runs": 136,
-  "generated_runs": 38,
+  "runs": 142,
+  "generated_runs": 44,
   "mapped_runs": 98,
-  "crossing_track_surface": [
-   [
-    "fence",
-    "OSM",
-    4661.0,
-    -1.12
-   ],
-   [
-    "fence",
-    "OSM",
-    4673.0,
-    -1.65
-   ],
-   [
-    "wall",
-    "OSM",
-    5879.0,
-    -1.23
-   ]
-  ],
-  "closer_than_0.8m_to_track_edge": [
-   [
-    "guard_rail",
-    "OSM",
-    3421.0,
-    0.65
-   ]
-  ],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "tecpro",
-    "generated",
-    3359.0
-   ],
-   [
-    "fence",
-    "OSM",
-    3363.0
-   ],
-   [
-    "guard_rail",
-    "OSM",
-    3349.0
-   ]
-  ],
-  "posts_total": 1964,
-  "lone_posts_not_on_a_fence_run": 1218,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 746,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

@@ -3,71 +3,54 @@
  "id": "jp-1962",
  "slug": "japan",
  "lap_m": 5814.5,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 42.67,
-  "range_m": 42.67,
-  "max_grade_pct": 14.8,
-  "max_grade_change_pct_per_sample": 3.28,
+  "max_m": 40.25,
+  "range_m": 40.25,
+  "max_grade_pct": 7.8,
+  "max_grade_change_pct_per_sample": 0.33,
   "worst_grade_change_at_m": [
-   4000.0,
-   4100.0,
-   4002.0,
-   4186.0,
-   4206.0
+   4686.0,
+   4690.0,
+   4694.0,
+   4692.0,
+   1456.0
   ],
-  "steps_over_25cm": [
-   96.0,
-   150.0,
-   152.0,
-   154.0,
-   156.0,
-   158.0,
-   160.0,
-   444.0,
-   446.0,
-   450.0
-  ],
-  "spikes_over_30cm": [
-   126.0,
-   128.0,
-   130.0,
-   132.0,
-   134.0,
-   142.0,
-   144.0,
-   146.0,
-   148.0,
-   150.0
-  ],
-  "lap_closure_step_m": 0.071,
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.05,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 46.42,
-    "mean_abs_diff_m": 2.32,
-    "max_abs_diff_m": 8.3
+    "mean_abs_diff_m": 2.21,
+    "max_abs_diff_m": 7.87
    },
-   "Sketchfab reference model": {
+   "project height file (web/lid)": {
+    "source_range_m": 40.25,
+    "mean_abs_diff_m": 0.05,
+    "max_abs_diff_m": 1.25
+   },
+   "Sketchfab reference model (03-japan-suzuka)": {
     "source_range_m": 42.8,
-    "mean_abs_diff_m": 0.28,
-    "max_abs_diff_m": 6.14
+    "mean_abs_diff_m": 1.22,
+    "max_abs_diff_m": 6.97
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 40.29,
-    "mean_abs_diff_m": 0.85,
-    "max_abs_diff_m": 3.84
+    "mean_abs_diff_m": 0.07,
+    "max_abs_diff_m": 1.15
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": 0.945,
-   "scale": 1.001,
-   "median": 3.169,
-   "p95": 149.919,
-   "max": 202.623
+   "rotation_deg": 0.929,
+   "scale": 1.0,
+   "median": 1.175,
+   "p95": 3.758,
+   "max": 5.644
   },
   "fastest_laps_used": [
    [
@@ -93,167 +76,47 @@
    [
     89.567,
     44
-   ],
-   [
-    89.691,
-    10
-   ],
-   [
-    89.978,
-    6
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 1.82,
-  "p95_m": 4.01,
-  "max_m": 5.99,
+  "project_centreline_to_F1_racing_line_mean_m": 2.03,
+  "p95_m": 4.33,
+  "max_m": 8.53,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
   "pit_lane": {
-   "f1_samples": 45214,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 5406,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 1.55,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
-  "runs": 165,
-  "generated_runs": 56,
-  "mapped_runs": 109,
-  "crossing_track_surface": [
-   [
-    "tecpro",
-    "generated",
-    4690.0,
-    -6.07
-   ],
-   [
-    "tecpro",
-    "generated",
-    2326.0,
-    -6.26
-   ],
-   [
-    "fence",
-    "generated",
-    4688.0,
-    -5.99
-   ],
-   [
-    "fence",
-    "generated",
-    2326.0,
-    -6.45
-   ],
-   [
-    "tecpro",
-    "generated",
-    4706.0,
-    -6.5
-   ],
-   [
-    "tecpro",
-    "generated",
-    2306.0,
-    -6.53
-   ],
-   [
-    "fence",
-    "generated",
-    4706.0,
-    -6.26
-   ],
-   [
-    "fence",
-    "generated",
-    2306.0,
-    -6.74
-   ],
-   [
-    "wall",
-    "OSM",
-    2856.0,
-    -0.66
-   ],
-   [
-    "wall",
-    "OSM",
-    2886.0,
-    -1.34
-   ],
-   [
-    "wall",
-    "OSM",
-    2908.0,
-    -1.34
-   ],
-   [
-    "fence",
-    "OSM",
-    3994.0,
-    -0.55
-   ],
-   [
-    "wall",
-    "OSM",
-    5092.0,
-    -1.14
-   ],
-   [
-    "wall",
-    "OSM",
-    5128.0,
-    -0.72
-   ],
-   [
-    "wall",
-    "OSM",
-    1926.0,
-    -0.72
-   ],
-   [
-    "wall",
-    "OSM",
-    1856.0,
-    -0.45
-   ],
-   [
-    "wall",
-    "OSM",
-    1810.0,
-    -0.41
-   ],
-   [
-    "wall",
-    "OSM",
-    1714.0,
-    -0.55
-   ]
-  ],
+  "runs": 167,
+  "generated_runs": 62,
+  "mapped_runs": 105,
+  "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [
    [
     "wall",
     "OSM",
-    2618.0,
-    0.0
+    5130.0,
+    0.69
    ],
    [
     "wall",
     "OSM",
     4690.0,
     0.62
-   ]
-  ],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "tecpro",
-    "generated",
-    5386.0
    ],
    [
     "wall",
     "OSM",
-    5526.0
+    1838.0,
+    0.76
    ]
   ],
-  "posts_total": 1938,
-  "lone_posts_not_on_a_fence_run": 1239,
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 682,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

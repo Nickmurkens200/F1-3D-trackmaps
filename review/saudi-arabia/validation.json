@@ -3,29 +3,96 @@
  "id": "sa-2021",
  "slug": "saudi-arabia",
  "lap_m": 6198.1,
- "elevation_source": "dem",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 2.46,
-  "range_m": 2.46,
-  "max_grade_pct": 2.9,
-  "max_grade_change_pct_per_sample": 0.2,
+  "max_m": 2.29,
+  "range_m": 2.29,
+  "max_grade_pct": 1.8,
+  "max_grade_change_pct_per_sample": 0.15,
   "worst_grade_change_at_m": [
-   1752.0,
-   1748.0,
-   1746.0,
-   1754.0,
-   1756.0
+   2346.0,
+   444.0,
+   460.0,
+   992.0,
+   1508.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.007,
+  "lap_closure_step_m": 0.0,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 18.31,
-    "mean_abs_diff_m": 1.43,
-    "max_abs_diff_m": 11.98
+    "mean_abs_diff_m": 1.84,
+    "max_abs_diff_m": 14.03
+   },
+   "project height file (web/lid)": {
+    "source_range_m": 2.29,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "F1 car positions (OpenF1 Z, 2025)": {
+    "source_range_m": 2.3,
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.08
    }
+  }
+ },
+ "layout": {
+  "f1_fit": {
+   "mirror": -1,
+   "rotation_deg": -0.008,
+   "scale": 1.004,
+   "median": 2.521,
+   "p95": 6.138,
+   "max": 7.817
+  },
+  "fastest_laps_used": [
+   [
+    87.294,
+    1
+   ],
+   [
+    87.304,
+    81
+   ],
+   [
+    87.407,
+    63
+   ],
+   [
+    87.481,
+    4
+   ],
+   [
+    87.67,
+    16
+   ],
+   [
+    87.798,
+    12
+   ]
+  ],
+  "project_centreline_to_F1_racing_line_mean_m": 3.27,
+  "p95_m": 6.39,
+  "max_m": 9.43,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    2582.0,
+    2630.0,
+    8.6
+   ],
+   [
+    2824.0,
+    2872.0,
+    9.4
+   ]
+  ],
+  "pit_lane": {
+   "f1_samples": 911,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 1.87,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
@@ -35,7 +102,7 @@
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 2066,
+  "posts_total": 1945,
   "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 194
  }

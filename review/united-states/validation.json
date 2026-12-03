@@ -3,71 +3,65 @@
  "id": "us-2012",
  "slug": "united-states",
  "lap_m": 5509.5,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 31.01,
-  "range_m": 31.01,
-  "max_grade_pct": 20.8,
-  "max_grade_change_pct_per_sample": 4.47,
+  "max_m": 30.11,
+  "range_m": 30.11,
+  "max_grade_pct": 14.1,
+  "max_grade_change_pct_per_sample": 0.55,
   "worst_grade_change_at_m": [
-   5169.0,
-   5171.0,
-   5155.0,
-   4136.0,
-   4138.0
+   302.0,
+   374.0,
+   378.0,
+   308.0,
+   372.0
   ],
   "steps_over_25cm": [
-   60.0,
-   62.0,
-   64.0,
-   74.0,
-   80.0,
-   82.0,
-   86.0,
-   114.0,
-   116.0,
-   118.0
+   244.0,
+   246.0,
+   248.0,
+   250.0,
+   252.0,
+   254.0,
+   256.0,
+   258.0,
+   260.0,
+   262.0
   ],
-  "spikes_over_30cm": [
-   66.0,
-   68.0,
-   70.0,
-   72.0,
-   74.0,
-   76.0,
-   78.0,
-   80.0,
-   1338.0,
-   1340.0
-  ],
-  "lap_closure_step_m": 0.0,
+  "spikes_over_30cm": [],
+  "lap_closure_step_m": 0.02,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 36.97,
-    "mean_abs_diff_m": 2.29,
-    "max_abs_diff_m": 6.7
+    "mean_abs_diff_m": 2.15,
+    "max_abs_diff_m": 6.37
    },
-   "Sketchfab reference model": {
-    "source_range_m": 31.2,
-    "mean_abs_diff_m": 0.26,
-    "max_abs_diff_m": 2.9
+   "project height file (web/lid)": {
+    "source_range_m": 30.11,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (19-usa-austin-cota)": {
+    "source_range_m": 28.38,
+    "mean_abs_diff_m": 1.26,
+    "max_abs_diff_m": 4.63
    },
    "F1 car positions (OpenF1 Z, 2026)": {
-    "source_range_m": 30.15,
-    "mean_abs_diff_m": 1.02,
-    "max_abs_diff_m": 4.01
+    "source_range_m": 30.09,
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.08
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": 0.595,
-   "scale": 1.001,
-   "median": 6.072,
-   "p95": 172.663,
-   "max": 244.342
+   "rotation_deg": 0.349,
+   "scale": 0.997,
+   "median": 2.342,
+   "p95": 7.532,
+   "max": 11.633
   },
   "fastest_laps_used": [
    [
@@ -93,54 +87,39 @@
    [
     94.311,
     44
-   ],
-   [
-    94.379,
-    1
-   ],
-   [
-    94.803,
-    81
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 3.28,
-  "p95_m": 6.64,
-  "max_m": 8.32,
-  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
+  "project_centreline_to_F1_racing_line_mean_m": 3.18,
+  "p95_m": 7.43,
+  "max_m": 11.63,
+  "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
+   [
+    380.0,
+    442.0,
+    10.2
+   ],
+   [
+    4996.0,
+    5064.0,
+    11.6
+   ]
+  ],
   "pit_lane": {
-   "f1_samples": 56680,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 3429,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 1.2,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
   "runs": 94,
   "generated_runs": 42,
   "mapped_runs": 52,
-  "crossing_track_surface": [
-   [
-    "wall",
-    "OSM",
-    108.0,
-    -0.85
-   ]
-  ],
-  "closer_than_0.8m_to_track_edge": [
-   [
-    "guard_rail",
-    "OSM",
-    5187.0,
-    0.5
-   ]
-  ],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "guard_rail",
-    "OSM",
-    5149.0
-   ]
-  ],
-  "posts_total": 1838,
-  "lone_posts_not_on_a_fence_run": 1382,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 449,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

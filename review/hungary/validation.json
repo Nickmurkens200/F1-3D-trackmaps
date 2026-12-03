@@ -3,49 +3,54 @@
  "id": "hu-1986",
  "slug": "hungary",
  "lap_m": 4373.1,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 35.8,
-  "range_m": 35.8,
-  "max_grade_pct": 8.0,
-  "max_grade_change_pct_per_sample": 0.94,
+  "max_m": 34.79,
+  "range_m": 34.79,
+  "max_grade_pct": 7.5,
+  "max_grade_change_pct_per_sample": 0.25,
   "worst_grade_change_at_m": [
-   32.0,
-   4069.0,
-   4089.0,
-   4071.0,
-   4091.0
+   848.0,
+   1524.0,
+   844.0,
+   838.0,
+   1518.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.014,
+  "lap_closure_step_m": 0.03,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 40.15,
-    "mean_abs_diff_m": 2.13,
-    "max_abs_diff_m": 7.63
+    "mean_abs_diff_m": 1.84,
+    "max_abs_diff_m": 6.77
    },
-   "Sketchfab reference model": {
-    "source_range_m": 37.0,
-    "mean_abs_diff_m": 0.08,
-    "max_abs_diff_m": 1.3
+   "project height file (web/lid)": {
+    "source_range_m": 34.79,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (12-hungary-hungaroring)": {
+    "source_range_m": 36.97,
+    "mean_abs_diff_m": 1.38,
+    "max_abs_diff_m": 4.58
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 34.8,
-    "mean_abs_diff_m": 1.36,
-    "max_abs_diff_m": 4.59
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.29
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": -1.45,
-   "scale": 1.0,
-   "median": 9.183,
-   "p95": 112.02,
-   "max": 169.33
+   "rotation_deg": -1.409,
+   "scale": 0.997,
+   "median": 2.04,
+   "p95": 5.644,
+   "max": 7.812
   },
   "fastest_laps_used": [
    [
@@ -71,45 +76,28 @@
    [
     77.725,
     3
-   ],
-   [
-    77.76,
-    63
-   ],
-   [
-    77.856,
-    6
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 2.79,
-  "p95_m": 5.46,
-  "max_m": 7.44,
+  "project_centreline_to_F1_racing_line_mean_m": 2.73,
+  "p95_m": 5.78,
+  "max_m": 8.22,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
   "pit_lane": {
-   "f1_samples": 28248,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 2376,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 1.08,
+   "share_of_F1_pit_samples_within_6m_pct": 99.9
   }
  },
  "barriers": {
-  "runs": 26,
-  "generated_runs": 11,
+  "runs": 28,
+  "generated_runs": 13,
   "mapped_runs": 15,
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "tecpro",
-    "generated",
-    92.0
-   ],
-   [
-    "fence",
-    "generated",
-    3797.0
-   ]
-  ],
-  "posts_total": 1458,
-  "lone_posts_not_on_a_fence_run": 254,
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 1012,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

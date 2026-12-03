@@ -3,44 +3,49 @@
  "id": "qa-2004",
  "slug": "qatar",
  "lap_m": 5433.0,
- "elevation_source": "dem",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 10.09,
-  "range_m": 10.09,
-  "max_grade_pct": 7.8,
-  "max_grade_change_pct_per_sample": 0.63,
+  "max_m": 4.18,
+  "range_m": 4.18,
+  "max_grade_pct": 1.1,
+  "max_grade_change_pct_per_sample": 0.1,
   "worst_grade_change_at_m": [
-   492.0,
-   490.0,
-   494.0,
-   496.0,
-   488.0
+   4907.0,
+   4913.0,
+   1708.0,
+   1196.0,
+   1950.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.05,
+  "lap_closure_step_m": 0.01,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 10.89,
-    "mean_abs_diff_m": 0.16,
-    "max_abs_diff_m": 0.69
+    "mean_abs_diff_m": 1.35,
+    "max_abs_diff_m": 5.22
+   },
+   "project height file (web/lid)": {
+    "source_range_m": 4.18,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
    },
    "F1 car positions (OpenF1 Z, 2026)": {
     "source_range_m": 4.2,
-    "mean_abs_diff_m": 1.29,
-    "max_abs_diff_m": 4.68
+    "mean_abs_diff_m": 0.01,
+    "max_abs_diff_m": 0.05
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": 0.064,
-   "scale": 1.002,
-   "median": 12.535,
-   "p95": 183.312,
-   "max": 355.708
+   "rotation_deg": 0.207,
+   "scale": 0.999,
+   "median": 1.911,
+   "p95": 5.198,
+   "max": 6.742
   },
   "fastest_laps_used": [
    [
@@ -66,23 +71,17 @@
    [
     82.332,
     3
-   ],
-   [
-    82.955,
-    16
-   ],
-   [
-    83.032,
-    41
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 2.7,
-  "p95_m": 5.3,
-  "max_m": 7.71,
+  "project_centreline_to_F1_racing_line_mean_m": 2.71,
+  "p95_m": 5.53,
+  "max_m": 7.55,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
   "pit_lane": {
-   "f1_samples": 61840,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 3996,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 0.69,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
@@ -91,20 +90,9 @@
   "mapped_runs": 25,
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "tecpro",
-    "generated",
-    184.0
-   ],
-   [
-    "fence",
-    "generated",
-    108.0
-   ]
-  ],
-  "posts_total": 1812,
-  "lone_posts_not_on_a_fence_run": 826,
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 890,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 170
  }
 }

@@ -3,55 +3,54 @@
  "id": "nl-1948",
  "slug": "netherlands",
  "lap_m": 4259.9,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 10.3,
-  "range_m": 10.3,
-  "max_grade_pct": 6.8,
-  "max_grade_change_pct_per_sample": 1.72,
+  "max_m": 8.9,
+  "range_m": 8.9,
+  "max_grade_pct": 7.6,
+  "max_grade_change_pct_per_sample": 0.45,
   "worst_grade_change_at_m": [
-   306.0,
-   286.0,
-   308.0,
-   304.0,
-   284.0
+   944.0,
+   948.0,
+   942.0,
+   954.0,
+   946.0
   ],
   "steps_over_25cm": [],
-  "spikes_over_30cm": [
-   284.0,
-   286.0,
-   288.0,
-   290.0,
-   292.0
-  ],
+  "spikes_over_30cm": [],
   "lap_closure_step_m": 0.0,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 5.29,
-    "mean_abs_diff_m": 1.71,
-    "max_abs_diff_m": 6.79
+    "mean_abs_diff_m": 1.21,
+    "max_abs_diff_m": 5.49
    },
-   "Sketchfab reference model": {
+   "project height file (web/lid)": {
+    "source_range_m": 8.9,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (13-netherlands-zandvoort)": {
     "source_range_m": 10.8,
-    "mean_abs_diff_m": 0.15,
-    "max_abs_diff_m": 2.31
+    "mean_abs_diff_m": 1.03,
+    "max_abs_diff_m": 3.12
    },
    "F1 car positions (OpenF1 Z, 2026)": {
-    "source_range_m": 8.99,
-    "mean_abs_diff_m": 1.02,
-    "max_abs_diff_m": 3.08
+    "source_range_m": 8.98,
+    "mean_abs_diff_m": 0.02,
+    "max_abs_diff_m": 0.15
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": 1.028,
-   "scale": 0.997,
-   "median": 3.591,
-   "p95": 74.687,
-   "max": 128.601
+   "rotation_deg": 1.092,
+   "scale": 0.998,
+   "median": 1.938,
+   "p95": 5.489,
+   "max": 7.658
   },
   "fastest_laps_used": [
    [
@@ -77,70 +76,28 @@
    [
     71.558,
     16
-   ],
-   [
-    71.618,
-    3
-   ],
-   [
-    71.733,
-    30
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 2.5,
-  "p95_m": 5.39,
-  "max_m": 8.01,
+  "project_centreline_to_F1_racing_line_mean_m": 2.66,
+  "p95_m": 5.58,
+  "max_m": 8.35,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [],
   "pit_lane": {
-   "f1_samples": 86806,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 12505,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 0.65,
+   "share_of_F1_pit_samples_within_6m_pct": 100.0
   }
  },
  "barriers": {
-  "runs": 90,
+  "runs": 88,
   "generated_runs": 19,
-  "mapped_runs": 71,
-  "crossing_track_surface": [
-   [
-    "fence",
-    "OSM",
-    3822.0,
-    -0.4
-   ]
-  ],
-  "closer_than_0.8m_to_track_edge": [
-   [
-    "wall",
-    "OSM",
-    222.0,
-    -0.13
-   ],
-   [
-    "guard_rail",
-    "OSM",
-    3750.0,
-    0.14
-   ]
-  ],
-  "crossing_pit_lane_or_pit_openings": [
-   [
-    "tecpro",
-    "generated",
-    4196.0
-   ],
-   [
-    "fence",
-    "OSM",
-    2.0
-   ],
-   [
-    "fence",
-    "OSM",
-    4180.0
-   ]
-  ],
-  "posts_total": 1420,
-  "lone_posts_not_on_a_fence_run": 817,
+  "mapped_runs": 69,
+  "crossing_track_surface": [],
+  "closer_than_0.8m_to_track_edge": [],
+  "crossing_pit_lane_or_pit_openings": [],
+  "posts_total": 51,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
 }

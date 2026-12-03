@@ -2,67 +2,55 @@
  "circuit": "Marina Bay Street Circuit",
  "id": "sg-2008",
  "slug": "singapore",
- "lap_m": 4954.9,
- "elevation_source": "lidar",
+ "lap_m": 4948.2,
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 4.8,
-  "range_m": 4.8,
-  "max_grade_pct": 12.1,
-  "max_grade_change_pct_per_sample": 2.57,
+  "max_m": 5.18,
+  "range_m": 5.18,
+  "max_grade_pct": 2.6,
+  "max_grade_change_pct_per_sample": 0.25,
   "worst_grade_change_at_m": [
-   1040.0,
-   1038.0,
-   958.0,
-   962.0,
-   966.0
+   2840.0,
+   2836.0,
+   2844.0,
+   2854.0,
+   2848.0
   ],
-  "steps_over_25cm": [
-   948.0,
-   950.0,
-   952.0,
-   954.0,
-   956.0,
-   958.0,
-   960.0,
-   1018.0,
-   1020.0,
-   1022.0
-  ],
-  "spikes_over_30cm": [
-   460.0,
-   462.0,
-   464.0,
-   962.0,
-   964.0,
-   966.0,
-   1032.0,
-   1034.0,
-   1036.0,
-   1038.0
-  ],
+  "steps_over_25cm": [],
+  "spikes_over_30cm": [],
   "lap_closure_step_m": 0.0,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
-    "source_range_m": 55.64,
-    "mean_abs_diff_m": 7.47,
-    "max_abs_diff_m": 28.89
+    "source_range_m": 55.5,
+    "mean_abs_diff_m": 8.07,
+    "max_abs_diff_m": 29.45
    },
-   "Sketchfab reference model": {
-    "source_range_m": 5.5,
-    "mean_abs_diff_m": 0.17,
-    "max_abs_diff_m": 3.21
+   "project height file (web/lid)": {
+    "source_range_m": 5.18,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
+   },
+   "Sketchfab reference model (18-singapore-marina-bay)": {
+    "source_range_m": 5.58,
+    "mean_abs_diff_m": 1.01,
+    "max_abs_diff_m": 3.5
+   },
+   "F1 car positions (OpenF1 Z, 2026)": {
+    "source_range_m": 5.2,
+    "mean_abs_diff_m": 0.02,
+    "max_abs_diff_m": 0.15
    }
   }
  },
  "layout": {
   "f1_fit": {
-   "mirror": 1,
-   "rotation_deg": 92.953,
-   "scale": 0.61,
-   "median": 63.692,
-   "p95": 228.215,
-   "max": 248.688
+   "mirror": -1,
+   "rotation_deg": -0.143,
+   "scale": 1.002,
+   "median": 2.726,
+   "p95": 10.891,
+   "max": 12.93
   },
   "fastest_laps_used": [
    [
@@ -88,45 +76,84 @@
    [
     91.747,
     63
-   ],
-   [
-    91.86,
-    81
-   ],
-   [
-    92.225,
-    10
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 415.63,
-  "p95_m": 969.68,
-  "max_m": 1029.93,
+  "project_centreline_to_F1_racing_line_mean_m": 4.06,
+  "p95_m": 11.04,
+  "max_m": 15.27,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
    [
-    128.0,
-    810.0,
-    52.4
+    684.0,
+    814.0,
+    10.3
    ],
    [
-    820.0,
-    68.0,
-    1029.9
+    930.0,
+    994.0,
+    8.4
+   ],
+   [
+    1622.0,
+    1700.0,
+    15.2
+   ],
+   [
+    1850.0,
+    1906.0,
+    9.2
+   ],
+   [
+    2092.0,
+    2264.0,
+    12.0
+   ],
+   [
+    2274.0,
+    2524.0,
+    12.6
+   ],
+   [
+    2554.0,
+    2606.0,
+    8.1
+   ],
+   [
+    3256.0,
+    3506.0,
+    15.3
+   ],
+   [
+    3816.0,
+    3864.0,
+    8.1
+   ],
+   [
+    4198.0,
+    4278.0,
+    11.9
+   ],
+   [
+    4558.0,
+    4606.0,
+    8.1
    ]
   ],
   "pit_lane": {
-   "f1_samples": 40192,
-   "modelled_in_project": "no (pit lane only exists as painted OSM line in the ground texture)"
+   "f1_samples": 2828,
+   "modelled_in_project": true,
+   "F1_pit_samples_to_project_pit_lane_median_m": 6.84,
+   "share_of_F1_pit_samples_within_6m_pct": 23.3
   }
  },
  "barriers": {
-  "runs": 10,
-  "generated_runs": 7,
+  "runs": 20,
+  "generated_runs": 17,
   "mapped_runs": 3,
   "crossing_track_surface": [],
   "closer_than_0.8m_to_track_edge": [],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1652,
-  "lone_posts_not_on_a_fence_run": 43,
+  "posts_total": 1428,
+  "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 155
  }
 }

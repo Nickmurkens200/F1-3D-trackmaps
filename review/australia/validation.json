@@ -3,54 +3,54 @@
  "id": "au-1953",
  "slug": "australia",
  "lap_m": 5278.3,
- "elevation_source": "lidar",
+ "elevation_source": "openf1",
  "elevation": {
   "min_m": 0.0,
-  "max_m": 2.5,
-  "range_m": 2.5,
-  "max_grade_pct": 1.2,
-  "max_grade_change_pct_per_sample": 0.22,
+  "max_m": 2.42,
+  "range_m": 2.42,
+  "max_grade_pct": 0.9,
+  "max_grade_change_pct_per_sample": 0.1,
   "worst_grade_change_at_m": [
-   1016.0,
-   1018.0,
-   1852.0,
-   1026.0,
-   3450.0
+   1266.0,
+   1210.0,
+   3432.0,
+   1216.0,
+   4844.0
   ],
   "steps_over_25cm": [],
   "spikes_over_30cm": [],
-  "lap_closure_step_m": 0.014,
+  "lap_closure_step_m": 0.01,
   "vs_sources": {
    "Terrain DEM (AWS Terrain Tiles, surface model)": {
     "source_range_m": 17.1,
     "mean_abs_diff_m": 2.19,
-    "max_abs_diff_m": 9.92
+    "max_abs_diff_m": 9.93
    },
    "project height file (web/lid)": {
-    "source_range_m": 2.5,
-    "mean_abs_diff_m": 0.01,
-    "max_abs_diff_m": 0.04
+    "source_range_m": 2.42,
+    "mean_abs_diff_m": 0.0,
+    "max_abs_diff_m": 0.0
    },
    "Sketchfab reference model (01-australia-albert-park)": {
     "source_range_m": 5.03,
     "mean_abs_diff_m": 0.52,
-    "max_abs_diff_m": 2.89
+    "max_abs_diff_m": 2.88
    },
    "F1 car positions (OpenF1 Z, 2026)": {
-    "source_range_m": 2.5,
-    "mean_abs_diff_m": 0.01,
-    "max_abs_diff_m": 0.04
+    "source_range_m": 2.49,
+    "mean_abs_diff_m": 0.02,
+    "max_abs_diff_m": 0.07
    }
   }
  },
  "layout": {
   "f1_fit": {
    "mirror": -1,
-   "rotation_deg": 1.082,
-   "scale": 0.996,
-   "median": 1.981,
-   "p95": 6.032,
-   "max": 9.326
+   "rotation_deg": 1.117,
+   "scale": 0.995,
+   "median": 2.029,
+   "p95": 5.858,
+   "max": 9.328
   },
   "fastest_laps_used": [
    [
@@ -86,20 +86,20 @@
     41
    ]
   ],
-  "project_centreline_to_F1_racing_line_mean_m": 2.74,
-  "p95_m": 6.12,
-  "max_m": 9.76,
+  "project_centreline_to_F1_racing_line_mean_m": 2.71,
+  "p95_m": 6.03,
+  "max_m": 9.97,
   "sections_where_project_track_is_off_the_real_track [from_m, to_m, max_off_m]": [
    [
     1834.0,
     1890.0,
-    9.8
+    10.0
    ]
   ],
   "pit_lane": {
    "f1_samples": 61941,
    "modelled_in_project": true,
-   "F1_pit_samples_to_project_pit_lane_median_m": 0.84,
+   "F1_pit_samples_to_project_pit_lane_median_m": 0.79,
    "share_of_F1_pit_samples_within_6m_pct": 99.7
   }
  },
@@ -177,7 +177,7 @@
    ]
   ],
   "crossing_pit_lane_or_pit_openings": [],
-  "posts_total": 1537,
+  "posts_total": 1536,
   "lone_posts_not_on_a_fence_run": 0,
   "floodlight_poles": 0
  }
