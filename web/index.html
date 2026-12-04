@@ -122,6 +122,7 @@ body.clean #card,body.clean #help{display:none}
   </div>
   <div class="sep"></div>
   <button class="btn" id="uiBtn">Hide info</button>
+  <a class="btn" id="dlBtn" href="yas-marina/yas-marina-2026.glb" download="yas-marina-2026.glb" style="display:none;text-decoration:none" title="Download standalone Yas Marina 2026 3D model (.glb)">Download .glb</a>
   <button class="btn red" id="vrBtn">View in VR</button>
 </nav>
 
@@ -3114,6 +3115,7 @@ function load(k) {
     $('sLen').textContent = (world.P.L / 1000).toFixed(3) + ' km';
     $('sDir').textContent = world.cw ? 'Clockwise' : 'Anti-clockwise';
     $('sKind').textContent = m.kind === 'street' ? 'Street' : m.kind === 'semi' ? 'Semi-street' : 'Permanent';
+    if ($('dlBtn')) $('dlBtn').style.display = m.id === 'ae-2009' ? '' : 'none';
     document.querySelectorAll('.item').forEach(b => b.classList.toggle('on', +b.dataset.k === k));
     controls.maxDistance = world.ext * 9 + 3000; controls.minDistance = 25;
     if (xr) { enterTable(); drawVRPanel(); } else setView(view);

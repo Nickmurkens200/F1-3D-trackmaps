@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yas Marina Circuit 2026 — Standalone 3D Model (.glb)</title>
+<style>
+  :root { --bg: #e9eef4; --panel: rgba(20, 23, 29, 0.86); --text: #f3f5f8; --muted: #a6b0bf; --accent: #e10600; --border: rgba(255,255,255,0.12); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); }
+  canvas { display: block; width: 100%; height: 100%; }
+  .panel { position: fixed; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.22); }
+  #card { top: 16px; left: 16px; padding: 14px 18px; max-width: 340px; }
+  #card .kicker { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  #card h1 { margin: 4px 0 2px; font-size: 19px; font-weight: 700; }
+  #card .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  #card .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; }
+  #card .stats b { display: block; font-size: 14px; color: #fff; }
+  #card .stats span { color: var(--muted); font-size: 11px; }
+  #downloads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  #downloads a { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; text-decoration: none; color: #fff; background: rgba(255,255,255,0.1); border: 1px solid var(--border); transition: background .15s; }
+  #downloads a:hover { background: rgba(255,255,255,0.2); }
+  #downloads a.primary { background: var(--accent); border-color: transparent; }
+  #downloads a.primary:hover { background: #ff1e17; }
+  #dock { bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px; }
+  #dock button { border: 0; background: transparent; color: var(--text); font: 600 13px/1 system-ui, sans-serif; padding: 9px 14px; border-radius: 9px; cursor: pointer; }
+  #dock button.on { background: #fff; color: #14171d; }
+  #dock button:hover:not(.on) { background: rgba(255,255,255,0.1); }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); color: #1a202c; font: 600 16px system-ui, sans-serif; transition: opacity .25s; z-index: 20; }
+  #loading.hide { opacity: 0; pointer-events: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "../lib/three.module.min.js",
+    "three/addons/": "../lib/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="loading">Loading standalone Yas Marina 2026 (.glb)…</div>
+
+<aside id="card" class="panel">
+  <div class="kicker">Standalone 3D Track Export · 1:1 Metric</div>
+  <h1>Yas Marina Circuit</h1>
+  <div class="sub">2026 F1 Grand Prix Layout · Abu Dhabi, UAE</div>
+  <div class="stats">
+    <div><b>5.304 km</b><span>Lap length</span></div>
+    <div><b>10.9 m</b><span>Elevation</span></div>
+    <div><b>1:1 m</b><span>Scale (Y-up)</span></div>
+  </div>
+  <div id="downloads">
+    <a class="primary" href="./yas-marina-2026.glb" download="yas-marina-2026.glb">⬇ Download .glb</a>
+    <a href="./centerline.json" download="yas-marina-2026-centerline.json">Centerline .json</a>
+    <a href="./pitlane.json" download="yas-marina-2026-pitlane.json">Pit Lane .json</a>
+    <a href="./metadata.json" download="yas-marina-2026-metadata.json">Metadata</a>
+  </div>
+</aside>
+
+<nav id="dock" class="panel" aria-label="Camera views">
+  <button id="btn3d" class="on">3D aerial</button>
+  <button id="btnTop">Top-down map</button>
+  <button id="btnT1">Turn 1 Tunnel</button>
+  <button id="btnT5">Turn 5</button>
+  <button id="btnT9">Turn 9 Marsa</button>
+</nav>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9eef4);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 4, 8000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+// Crisp architectural miniature lighting
+scene.add(new THREE.HemisphereLight(0xf6f9ff, 0x8a95a5, 0.95));
+const sun = new THREE.DirectionalLight(0xfff8ee, 1.55);
+sun.position.set(600, 950, 450);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 100;
+sun.shadow.camera.far = 3500;
+const d = 1250;
+sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0xd9e8ff, 0.45);
+fill.position.set(-700, 400, -600);
+scene.add(fill);
+
+const VIEWS = {
+  '3d':  { pos: [620, 620, 1280], target: [0, 0, -40] },
+  'top': { pos: [0, 2350, 10],    target: [0, 0, -30] },
+  't1':  { pos: [260, 140, 175],  target: [240, 2, 70] },
+  't5':  { pos: [-20, 200, -640], target: [-22, 4, -810] },
+  't9':  { pos: [265, 220, 910],  target: [285, 5, 765] },
+};
+
+function setView(key) {
+  const v = VIEWS[key];
+  if (!v) return;
+  camera.position.set(...v.pos);
+  controls.target.set(...v.target);
+  controls.update();
+  document.querySelectorAll('#dock button').forEach(b => b.classList.remove('on'));
+  const map = { '3d': 'btn3d', 'top': 'btnTop', 't1': 'btnT1', 't5': 'btnT5', 't9': 'btnT9' };
+  document.getElementById(map[key])?.classList.add('on');
+}
+
+document.getElementById('btn3d').onclick = () => setView('3d');
+document.getElementById('btnTop').onclick = () => setView('top');
+document.getElementById('btnT1').onclick = () => setView('t1');
+document.getElementById('btnT5').onclick = () => setView('t5');
+document.getElementById('btnT9').onclick = () => setView('t9');
+
+let loadedRoot = null;
+const loader = new GLTFLoader();
+loader.load('./yas-marina-2026.glb', gltf => {
+  loadedRoot = gltf.scene;
+  loadedRoot.traverse(o => {
+    if (!o.isMesh) return;
+    const isShadowCaster = /Buildings_|StartGantry|Floodlights|PalmTrees|Terrain_Crust/.test(o.name);
+    o.castShadow = isShadowCaster;
+    o.receiveShadow = true;
+  });
+  scene.add(loadedRoot);
+  setView('3d');
+  document.getElementById('loading').classList.add('hide');
+  window.__yasStandalone = { scene, camera, controls, renderer, root: loadedRoot, setView };
+}, undefined, err => {
+  document.getElementById('loading').textContent = 'Failed to load yas-marina-2026.glb: ' + err.message;
+  console.error(err);
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

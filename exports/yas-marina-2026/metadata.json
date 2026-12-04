@@ -1,0 +1,81 @@
+{
+  "circuit": "Yas Marina Circuit",
+  "grand_prix": "Abu Dhabi Grand Prix",
+  "layout": "2026",
+  "file": "yas-marina-2026.glb",
+  "size_bytes": 29577572,
+  "units": "metres (1:1 real-world scale)",
+  "coordinate_system": "Right-handed glTF 2.0 (Y-up, -Z=north, XZ centered at origin)",
+  "origin_offset_xz": [
+    -4.56,
+    -172.45
+  ],
+  "lap_length_m": 5304.35,
+  "elevation_range_m": 10.9,
+  "triangles": 469190,
+  "vertices": 950408,
+  "layers": [
+    "MainTrack_Asphalt",
+    "MainTrack_WhiteLines",
+    "MainTrack_Kerbs",
+    "PitLane_Asphalt",
+    "PitLane_WhiteLines",
+    "PitLane_Walls",
+    "PitLane_Kerbs",
+    "Turn1Tunnel_PortalsAndWalls",
+    "Turn1Tunnel_Interior",
+    "StartFinish_Line",
+    "StartGrid_Boxes",
+    "StartGantry_PostLeft",
+    "StartGantry_PostRight",
+    "StartGantry_Beam",
+    "StartGantry_Lights",
+    "Floodlights_Poles",
+    "Floodlights_Heads",
+    "Terrain_Island",
+    "Env_Grass",
+    "Env_GreyRunoff",
+    "Env_AltTrackAsphalt",
+    "Env_YasBlueRunoff",
+    "Env_PitEntrySandGore",
+    "Env_Kerbs_Red",
+    "Env_Kerbs_White",
+    "Env_Kerbs_Green",
+    "Barriers_Concrete",
+    "Barriers_Armco",
+    "Barriers_RedTecpro",
+    "Barriers_WhiteTecpro",
+    "Barriers_CatchFencing",
+    "Terrain_CrustSkirt",
+    "Terrain_BottomCap",
+    "Buildings_Walls",
+    "Buildings_Roofs",
+    "Buildings_Trim",
+    "Buildings_Glass",
+    "Buildings_Garages",
+    "PalmTrees_Trunks",
+    "PalmTrees_Fronds"
+  ],
+  "textures": [
+    {
+      "w": 512,
+      "h": 512,
+      "mime": "image/jpeg"
+    },
+    {
+      "w": 64,
+      "h": 256,
+      "mime": "image/jpeg"
+    },
+    {
+      "w": 2048,
+      "h": 2048,
+      "mime": "image/png"
+    },
+    {
+      "w": 64,
+      "h": 256,
+      "mime": "image/jpeg"
+    }
+  ]
+}
