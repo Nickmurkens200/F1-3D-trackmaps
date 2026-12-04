@@ -228,11 +228,18 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
         _, gi = tree_glb_gnd.query(xz)
         return g_pts[gi, 1]
 
-    # Regions of the two obsolete 2021 inner chicanes replaced in 2026 (drop 2021 barriers/kerbs inside them!)
+    # Regions of the two obsolete 2021 inner chicanes replaced in 2026 (drop 2021 inner barriers/kerbs inside them!)
     def in_obsolete_2021_inner(cx, cz):
-        m1 = (cx > -34.0) & (cx < 38.0) & (cz > -1032.0) & (cz < -902.0)
-        m2 = (cx > 220.0) & (cx < 405.0) & (cz > 505.0) & (cz < 695.0)
+        m1 = (cx > -48.0) & (cx < 38.0) & (cz > -1056.0) & (cz < -898.0)
+        m2 = (cx > 165.0) & (cx < 405.0) & (cz > 505.0) & (cz < 695.0)
         return m1 | m2
+
+    # Full 2026-reprofiled Turn 5 & Turn 9 Marsa surface replacement zones
+    def in_t5_2026_bowl(cx, cz):
+        return (cx > -92.0) & (cx < 48.0) & (cz < -898.0)
+
+    def in_t9_2026_marsa(cx, cz):
+        return (cx > 158.0) & (cz > 455.0)
 
     # 13 clean matte brand-free material buckets
     buckets = [[] for _ in range(13)]
@@ -276,21 +283,25 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
         keep &= (d_pit_c > clip_pit)
 
         if is_alt_road:
-            # Keep ONLY genuine alternate-layout connectors (seeded from triangles far from main track, > W+4.5m,
-            # grown smoothly across spatial grid to connect right up to main-track edge W+0.1m — ZERO main-track shoulder slivers!)
+            # Keep ONLY the verified 2026 alternate-layout connectors confirmed in current Esri satellite imagery:
+            #   A) Diagonal N-S connector & South club shortcut loop (Turn 16 <-> Turn 6-7 <-> Turn 15)
+            #   B) North-West club shortcut loops & Turn 5 inner club shortcut (strictly Z > -942, ZERO 2021 tight apex!)
+            # Strictly excludes obsolete 2021 Marsa chicane, W-Hotel main shoulders, Turn 7 exit shoulder & pit slivers!
             d_pit_all_c, _ = tree_pit_all.query(ctr[:, [0, 2]])
+            cx, cz = ctr[:, 0], ctr[:, 2]
+            in_reg_a = (cx > -375.0) & (cx < -195.0) & (cz > -22.0) & (cz < 245.0) & ~((cx < -275.0) & (cz > 115.0))
+            in_reg_b = (cx > -285.0) & (cx < 38.0) & (cz > -898.0) & (cz < -340.0)
             cand = (
                 keep
-                & (d_trk_c > W_TRK + 0.10)
-                & (d_trk_max > W_TRK + 0.65)
-                & (d_pit_all_c > 8.5)
-                & ~in_obsolete_2021_inner(ctr[:, 0], ctr[:, 2])
-                & ~((ctr[:, 0] > 350.0) & (ctr[:, 2] > 550.0))
+                & (in_reg_a | in_reg_b)
+                & (d_trk_c > W_TRK - 2.2)
+                & (d_trk_max > W_TRK + 0.40)
+                & (d_pit_all_c > 12.5)
             )
             cand_idx = np.where(cand)[0]
             # 2D 2.5m-cell flood fill starting strictly from deep alternate-track triangles (d_trk_c > W_TRK + 4.5m).
-            # Crucial: ONLY expand BFS out of cells whose max d_trk_c > W_TRK + 2.6m, so junction cells meet
-            # the main track flush with ZERO gap, while BFS NEVER walks sideways along main-track shoulder slivers!
+            # Expands ONLY from cells with max d_trk_c > W_TRK + 2.8m so connectors tuck seamlessly UNDER the main
+            # track edge (ZERO blunt cutoff gaps!) while NEVER walking sideways along main-track shoulders!
             cell_map = {}
             cell_max_d = {}
             for ci in cand_idx:
@@ -304,7 +315,7 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
             q = list(seed_cells)
             while q:
                 ux, uz = q.pop()
-                if cell_max_d.get((ux, uz), 0.0) <= W_TRK + 2.6:
+                if cell_max_d.get((ux, uz), 0.0) <= W_TRK + 2.8:
                     continue
                 for dx in (-1, 0, 1):
                     for dz in (-1, 0, 1):
@@ -334,22 +345,121 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
         return len(ks)
 
     # ---- 1. Surface layers (strictly ordered dy offsets -> ZERO z-fighting!)
-    # Grass infields (m[28] + m[78])
-    n0 = add_surface_mesh(28, 0, 0.008, max_d_trk=130.0, clip_trk=W_TRK + 0.35, clip_pit=W_PIT + 0.6)
-    n0 += add_surface_mesh(78, 0, 0.006, max_d_trk=130.0, clip_trk=W_TRK + 0.35, clip_pit=W_PIT + 0.6)
+    # Grass infields (m[28] + m[78]; drop obsolete 2021 Turn 5 & Marsa grass so 2026 bowls replace them cleanly!)
+    mask_grass = lambda ctr, *_: (~in_t9_2026_marsa(ctr[:, 0], ctr[:, 2])) & (~in_t5_2026_bowl(ctr[:, 0], ctr[:, 2]))
+    n0 = add_surface_mesh(28, 0, 0.008, max_d_trk=130.0, clip_trk=W_TRK + 0.35, clip_pit=W_PIT + 0.6, extra_mask_fn=mask_grass)
+    n0 += add_surface_mesh(78, 0, 0.006, max_d_trk=130.0, clip_trk=W_TRK + 0.35, clip_pit=W_PIT + 0.6, extra_mask_fn=mask_grass)
 
-    # Light-grey paved run-offs & aprons (m[32] + m[33]) — includes sweeping Turn 3 light-grey run-off!
-    n1 = add_surface_mesh(32, 1, 0.015, max_d_trk=165.0, clip_trk=W_TRK + 0.15, clip_pit=W_PIT + 0.35)
-    n1 += add_surface_mesh(33, 1, 0.015, max_d_trk=165.0, clip_trk=W_TRK + 0.15, clip_pit=W_PIT + 0.35)
+    # Light-grey paved run-offs & aprons (m[32] + m[33]):
+    # - Drop broken floating diagonal parking-lot road strip (X in [-275..145], Z in [-365..-100], d_trk > 52m)
+    # - Drop obsolete 2021 Turn 5 bowl & Marsa chicane grey patches (replaced with crisp 2026 geometry below!)
+    # - Relax clip_pit to W_PIT - 0.8 (safe since grey sits below pit asphalt -> seals Pit Entry north triangles!)
+    def mask_grey(ctr, *_):
+        cx, cz = ctr[:, 0], ctr[:, 2]
+        d_tc, _ = tree26.query(ctr[:, [0, 2]])
+        in_park_strip = (d_tc > 52.0) & (cx > -275.0) & (cx < 145.0) & (cz > -365.0) & (cz < -100.0)
+        return (~in_park_strip) & (~in_t5_2026_bowl(cx, cz)) & (~in_t9_2026_marsa(cx, cz))
 
-    # Alternate-layout track asphalt (diagonal N-S connector, curved inner shortcut loop, club connectors!)
+    n1 = add_surface_mesh(32, 1, 0.015, max_d_trk=165.0, clip_trk=W_TRK + 0.15, clip_pit=W_PIT - 0.8, extra_mask_fn=mask_grey)
+    n1 += add_surface_mesh(33, 1, 0.015, max_d_trk=165.0, clip_trk=W_TRK + 0.15, clip_pit=W_PIT - 0.8, extra_mask_fn=mask_grey)
+
+    # Alternate-layout track asphalt (verified 2026 diagonal N-S connector, South club loop & NW/Turn 5 club loops!)
     n2 = add_surface_mesh(36, 2, 0.021, max_d_trk=165.0, is_alt_road=True)
 
-    # Solid & parallel-band Yas Blue run-offs (m[35]) — ZERO radial fan stripes!
-    n3 = add_surface_mesh(35, 3, 0.026, max_d_trk=165.0, clip_trk=W_TRK + 0.10, clip_pit=W_PIT + 0.30, allow_tunnel_roof=True)
+    # Solid & parallel-band Yas Blue run-offs (m[35]) — drop obsolete 2021 Turn 5/Marsa & stray W-Hotel palm blue!
+    def mask_blue(ctr, *_):
+        cx, cz = ctr[:, 0], ctr[:, 2]
+        stray_hotel_blue = (cx > -205.0) & (cx < -110.0) & (cz > 260.0) & (cz < 345.0)
+        return (~stray_hotel_blue) & (~in_t5_2026_bowl(cx, cz)) & (~in_t9_2026_marsa(cx, cz))
 
-    # Sand / gravel gore wedges (m[30]) — includes exact pit-entry gore wedge (ddb88ff0.jpg)!
-    n4 = add_surface_mesh(30, 4, 0.029, max_d_trk=60.0, clip_trk=2.5, clip_pit=1.5)
+    n3 = add_surface_mesh(35, 3, 0.026, max_d_trk=165.0, clip_trk=W_TRK + 0.10, clip_pit=W_PIT + 0.25, allow_tunnel_roof=True, extra_mask_fn=mask_blue)
+
+    # Sand / gravel gore wedge (m[30]) — strictly Pit-Entry gore wedge ONLY (eliminates all jagged tan desert cutoffs!)
+    mask_pit_gore = lambda ctr, *_: (ctr[:, 0] > -312.0) & (ctr[:, 0] < -282.0) & (ctr[:, 2] > -26.0) & (ctr[:, 2] < 4.0)
+    n4 = add_surface_mesh(30, 4, 0.029, max_d_trk=60.0, clip_trk=2.5, clip_pit=1.5, extra_mask_fn=mask_pit_gore)
+
+    # ---- 1B. Synthesize Exact 2026 Turn 5 North Hairpin & Turn 9 Marsa Banked Hairpin Geometry (Esri Satellite Verified!)
+    def push_strip(b_idx, idx_list, d0_vals, d1_vals, sign_n, dy):
+        tris_out = []
+        for k in range(len(idx_list) - 1):
+            i0, i1 = idx_list[k], idx_list[k + 1]
+            a0 = np.array([p2026[i0, 0] + sign_n * nx[i0] * d0_vals[k], dy, p2026[i0, 1] + sign_n * nz[i0] * d0_vals[k]])
+            b0 = np.array([p2026[i0, 0] + sign_n * nx[i0] * d1_vals[k], dy, p2026[i0, 1] + sign_n * nz[i0] * d1_vals[k]])
+            a1 = np.array([p2026[i1, 0] + sign_n * nx[i1] * d0_vals[k + 1], dy, p2026[i1, 1] + sign_n * nz[i1] * d0_vals[k + 1]])
+            b1 = np.array([p2026[i1, 0] + sign_n * nx[i1] * d1_vals[k + 1], dy, p2026[i1, 1] + sign_n * nz[i1] * d1_vals[k + 1]])
+            # Ensure upward-facing normal (+Y) so FrontSide rendering never culls any triangle!
+            for tri in (np.stack([a0, b0, b1]), np.stack([a0, b1, a1])):
+                if np.cross(tri[1] - tri[0], tri[2] - tri[0])[1] < 0:
+                    tri = tri[[0, 2, 1]]
+                tris_out.append(tri)
+        if tris_out:
+            buckets[b_idx].append(np.array(tris_out, dtype=float))
+        return len(tris_out)
+
+    def push_radial_fan(b_idx, ring_pts, ctr_pt, dy, n_rings=3):
+        """Subdivided upward-facing radial fan polygon (conforms smoothly to terrain with ZERO folds/dimples!)."""
+        tris_out = []
+        m_r = len(ring_pts)
+        for r in range(n_rings):
+            f0, f1 = r / n_rings, (r + 1) / n_rings
+            for k in range(m_r):
+                pA = ring_pts[k]
+                pB = ring_pts[(k + 1) % m_r]
+                if r == 0:
+                    q0 = ctr_pt
+                    q1 = ctr_pt + (pA - ctr_pt) * f1
+                    q2 = ctr_pt + (pB - ctr_pt) * f1
+                    cand = [np.stack([q0, q1, q2])]
+                else:
+                    a0 = ctr_pt + (pA - ctr_pt) * f0
+                    b0 = ctr_pt + (pB - ctr_pt) * f0
+                    a1 = ctr_pt + (pA - ctr_pt) * f1
+                    b1 = ctr_pt + (pB - ctr_pt) * f1
+                    cand = [np.stack([a0, a1, b1]), np.stack([a0, b1, b0])]
+                for tri in cand:
+                    if np.cross(tri[1] - tri[0], tri[2] - tri[0])[1] < 0:
+                        tri = tri[[0, 2, 1]]
+                    tris_out.append(tri)
+        if tris_out:
+            buckets[b_idx].append(np.array(tris_out, dtype=float))
+        return len(tris_out)
+
+    # 2026 Turn 5 North Hairpin: solid matte Yas Blue outer bowl (to North Grandstand wall) + non-folding solid Yas Blue inner lobe!
+    t5_idx = list(range(514, 650, 2))
+    t5_outer_kf = [(514, 9.2), (545, 9.5), (560, 14.5), (568, 28.0), (577, 42.0), (586, 35.0), (596, 15.5), (610, 11.2), (650, 10.0)]
+    t5_d_out = np.interp(t5_idx, [k[0] for k in t5_outer_kf], [k[1] for k in t5_outer_kf])
+    n3 += push_strip(3, t5_idx, np.full(len(t5_idx), W_TRK - 0.6), t5_d_out, -1.0, 0.026)
+
+    t5_in_idx = list(range(518, 636, 2))
+    t5_in_ring = [np.array([p2026[i, 0] + nx[i] * (W_TRK - 0.6), 0.026, p2026[i, 1] + nz[i] * (W_TRK - 0.6)]) for i in t5_in_idx]
+    p_end_t5, p_start_t5 = t5_in_ring[-1].copy(), t5_in_ring[0].copy()
+    for s_f in np.linspace(0.0, 1.0, 9)[1:-1]:
+        t5_in_ring.append(p_end_t5 * (1.0 - s_f) + p_start_t5 * s_f)
+    n3 += push_radial_fan(3, t5_in_ring, np.array([-25.0, 0.026, -962.0]), 0.026, n_rings=4)
+
+    # 2026 Turn 9 Banked Marsa Hairpin (sat_turn9_marsa.jpg):
+    # - Solid matte Yas Blue outer run-off snapped razor-tight inside South Grandstand & East Marsa perimeter barrier
+    # - Clean light-grey paved concrete promenade outside the Marsa perimeter barrier
+    # - Subdivided manicured green grass teardrop filling 100% of the Turn 9 interior (ZERO dimples!)
+    t9_idx = list(range(1434, 1694, 2))
+    t9_outer_kf = [
+        (1434, 10.2), (1498, 11.0), (1512, 20.0), (1525, 42.0), (1536, 36.0),
+        (1548, 24.5), (1568, 22.0), (1586, 32.0), (1605, 42.0), (1626, 43.0),
+        (1648, 33.0), (1672, 21.5), (1694, 11.2),
+    ]
+    t9_d_out = np.interp(t9_idx, [k[0] for k in t9_outer_kf], [k[1] for k in t9_outer_kf])
+    n3 += push_strip(3, t9_idx, np.full(len(t9_idx), W_TRK - 0.6), t9_d_out, -1.0, 0.026)
+
+    t9_prom_idx = list(range(1510, 1692, 2))
+    t9_prom_in = np.interp(t9_prom_idx, [k[0] for k in t9_outer_kf], [k[1] for k in t9_outer_kf])
+    n1 += push_strip(1, t9_prom_idx, t9_prom_in - 0.5, t9_prom_in + 12.5, -1.0, 0.015)
+
+    t9_in_idx = list(range(1436, 1690, 2))
+    t9_ring = [np.array([p2026[i, 0] + nx[i] * (W_TRK - 0.6), 0.018, p2026[i, 1] + nz[i] * (W_TRK - 0.6)]) for i in t9_in_idx]
+    p_end_t9, p_start_t9 = t9_ring[-1].copy(), t9_ring[0].copy()
+    for s_f in np.linspace(0.0, 1.0, 13)[1:-1]:
+        t9_ring.append(p_end_t9 * (1.0 - s_f) + p_start_t9 * s_f)
+    n0 += push_radial_fan(0, t9_ring, np.array([290.0, 0.018, 602.0]), 0.018, n_rings=6)
 
     # ---- 2. Kerbs (m[21] red/white/green pit-entry kerb + m[23,24] alternate-track & gore kerbs)
     n5 = n6 = n7 = 0
@@ -367,7 +477,14 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
         d_pit_c, _ = tree_pit_all.query(ctr[:, [0, 2]])
 
         # Surface kerbs only (tunnel kerbs are built directly on the 3D tunnel floor in web/index.html!)
-        keep = (area > 0.005) & (ymin > -0.75) & (d_trk_c < 140.0) & ~in_obsolete_2021_inner(ctr[:, 0], ctr[:, 2])
+        keep = (
+            (area > 0.005)
+            & (ymin > -0.75)
+            & (d_trk_c < 140.0)
+            & ~in_obsolete_2021_inner(ctr[:, 0], ctr[:, 2])
+            & ~in_t5_2026_bowl(ctr[:, 0], ctr[:, 2])
+            & ~in_t9_2026_marsa(ctr[:, 0], ctr[:, 2])
+        )
         if mi == 21:
             # Pit-entry red/white/green kerbs: keep ALL of m[21] strictly outside 2026 track asphalt!
             keep &= (d_trk_c > W_TRK - 0.1)

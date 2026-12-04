@@ -776,7 +776,7 @@ function buildWorld(meta, osm, dem, lid, refBlds = null, refEnv = null) {
   const ySurf = (x, z) => {
     const h0 = H(x, z);
     const [d, i] = nearest(x, z, 85);
-    if (i < 0) return h0 + .24;
+    if (i < 0) return h0 + .34;
     let trackY = P.ground[i];
     if (crossPts.length) {
       for (const [cx0, cz0] of crossPts) {
@@ -792,9 +792,9 @@ function buildWorld(meta, osm, dem, lid, refBlds = null, refEnv = null) {
     const flatR = Math.max(W + 2.5, Math.min(sideOff + 2, 42));
     let t = (d - flatR) / 45; t = t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
     const bank = P.bt[i] * Math.max(-P.bankLim, Math.min(P.bankLim, lat));
-    const farY = h0 + .24;
+    const farY = h0 + .34;
     const surfY = (trackY + bank) * (1 - t) + farY * t;
-    return Math.max(h0 + .12 + .12 * t, surfY);
+    return Math.max(h0 + .12 + .22 * t, surfY);
   };
 
   // ---- asphalt with rubbered-in line
@@ -1499,7 +1499,7 @@ function buildWorld(meta, osm, dem, lid, refBlds = null, refEnv = null) {
         const limN = Math.max((latN >= 0 ? BL : BR)[iNear], (latN >= 0 ? osmBarL : osmBarR)[iNear]);
         if (Math.abs(latN) < limN + 2.5) continue;
       }
-      if (refEnv && (refBarNear(lx, lz, 4) < 2.4 || refSurfNear(lx, lz, 6) < 4.2)) continue;
+      if (refEnv && (dNear < W + 9.5 || refBarNear(lx, lz, 4) < 2.5 || refSurfNear(lx, lz, 6) < 4.5)) continue;
       if (pitD(lx, lz) < PITW + 7.5) continue;
       if (inRefBldBox(lx, lz, 3.0)) continue;
       const ly = P.lift[i] > .5 ? P.y[i] : H(lx, lz) - .2;
