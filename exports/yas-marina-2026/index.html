@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yas Marina Circuit 2026 — Standalone 3D Model (.glb)</title>
 <style>
-  :root { --bg: #e9eef4; --panel: rgba(20, 23, 29, 0.86); --text: #f3f5f8; --muted: #a6b0bf; --accent: #e10600; --border: rgba(255,255,255,0.12); }
+  :root { --bg: #e9eef4; --panel: rgba(20, 23, 29, 0.88); --text: #f3f5f8; --muted: #a6b0bf; --accent: #e10600; --border: rgba(255,255,255,0.12); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: var(--text); }
   canvas { display: block; width: 100%; height: 100%; }
@@ -26,20 +26,36 @@
   #dock button { border: 0; background: transparent; color: var(--text); font: 600 13px/1 system-ui, sans-serif; padding: 9px 14px; border-radius: 9px; cursor: pointer; }
   #dock button.on { background: #fff; color: #14171d; }
   #dock button:hover:not(.on) { background: rgba(255,255,255,0.1); }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); color: #1a202c; font: 600 16px system-ui, sans-serif; transition: opacity .25s; z-index: 20; }
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); color: #1a202c; font: 600 16px system-ui, sans-serif; transition: opacity .25s; z-index: 20; padding: 24px; text-align: center; }
   #loading.hide { opacity: 0; pointer-events: none; }
+  #localBox { display: none; max-width: 470px; background: #14171d; color: #f3f5f8; border-radius: 16px; padding: 24px 26px; box-shadow: 0 18px 48px rgba(0,0,0,0.22); text-align: left; }
+  #localBox h2 { margin: 0 0 8px; font-size: 18px; }
+  #localBox p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.5; color: #b7c0ce; font-weight: 400; }
+  #localBox label.pick { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: #fff; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 10px; cursor: pointer; }
+  #localBox label.pick:hover { background: #ff1e17; }
+  #localBox input[type=file] { display: none; }
+  #localBox .tip { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 12px; color: #9aa4b4; font-weight: 400; line-height: 1.5; }
+  #localBox code { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 5px; color: #fff; }
 </style>
 <script type="importmap">
 {
   "imports": {
-    "three": "../lib/three.module.min.js",
-    "three/addons/": "../lib/addons/"
+    "three": "./lib/three.module.min.js",
+    "three/addons/": "./lib/addons/"
   }
 }
 </script>
 </head>
 <body>
-<div id="loading">Loading standalone Yas Marina 2026 (.glb)…</div>
+<div id="loading">
+  <div id="loadMsg">Loading standalone Yas Marina 2026 (.glb)…</div>
+  <div id="localBox">
+    <h2>Opened directly from disk (<code>file://</code>)</h2>
+    <p>Browsers block auto-loading local <code>.glb</code> files over <code>file://</code> for security. Pick or drag-and-drop <code>yas-marina-2026.glb</code> from this folder to view it right now:</p>
+    <label class="pick">Open yas-marina-2026.glb<input id="glbPicker" type="file" accept=".glb,.gltf"></label>
+    <div class="tip">Tip: To auto-load with one double-click (no file picker), double-click <code>start-viewer.bat</code> (Windows) or <code>start-viewer.sh</code> (Mac/Linux), or open this folder with any local server (<code>python -m http.server</code> / VS Code Live Server).</div>
+  </div>
+</div>
 
 <aside id="card" class="panel">
   <div class="kicker">Standalone 3D Track Export · 1:1 Metric</div>
@@ -66,101 +82,165 @@
   <button id="btnT9">Turn 9 Marsa</button>
 </nav>
 
+<script>
+  // Runs even on file:// where browsers block local ES module imports.
+  if (location.protocol === 'file:') {
+    document.getElementById('loadMsg').style.display = 'none';
+    document.getElementById('localBox').style.display = 'block';
+  }
+</script>
+
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const loadEl = document.getElementById('loading');
+const loadMsg = document.getElementById('loadMsg');
+const localBox = document.getElementById('localBox');
+const glbPicker = document.getElementById('glbPicker');
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild(renderer.domElement);
+async function boot() {
+  let THREE, OrbitControls, GLTFLoader;
+  if (location.protocol === 'file:') {
+    // Load self-contained ESM builds from esm.sh (no local file:// CORS block)
+    [THREE, { OrbitControls }, { GLTFLoader }] = await Promise.all([
+      import('https://esm.sh/three@0.170.0'),
+      import('https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js'),
+      import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),
+    ]);
+  } else {
+    // Self-hosted ./lib/ — 100% offline/local-server & GitHub Pages ready
+    [THREE, { OrbitControls }, { GLTFLoader }] = await Promise.all([
+      import('three'),
+      import('three/addons/controls/OrbitControls.js'),
+      import('three/addons/loaders/GLTFLoader.js'),
+    ]);
+  }
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe9eef4);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
 
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 4, 8000);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.maxPolarAngle = Math.PI * 0.495;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe9eef4);
 
-// Crisp architectural miniature lighting
-scene.add(new THREE.HemisphereLight(0xf6f9ff, 0x8a95a5, 0.95));
-const sun = new THREE.DirectionalLight(0xfff8ee, 1.55);
-sun.position.set(600, 950, 450);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.near = 100;
-sun.shadow.camera.far = 3500;
-const d = 1250;
-sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
-sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
-sun.shadow.bias = -0.0005;
-scene.add(sun);
+  const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 4, 8000);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.495;
 
-const fill = new THREE.DirectionalLight(0xd9e8ff, 0.45);
-fill.position.set(-700, 400, -600);
-scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xf6f9ff, 0x8a95a5, 0.95));
+  const sun = new THREE.DirectionalLight(0xfff8ee, 1.55);
+  sun.position.set(600, 950, 450);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 100;
+  sun.shadow.camera.far = 3500;
+  const d = 1250;
+  sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+  sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
 
-const VIEWS = {
-  '3d':  { pos: [620, 620, 1280], target: [0, 0, -40] },
-  'top': { pos: [0, 2350, 10],    target: [0, 0, -30] },
-  't1':  { pos: [260, 140, 175],  target: [240, 2, 70] },
-  't5':  { pos: [-20, 200, -640], target: [-22, 4, -810] },
-  't9':  { pos: [265, 220, 910],  target: [285, 5, 765] },
-};
+  const fill = new THREE.DirectionalLight(0xd9e8ff, 0.45);
+  fill.position.set(-700, 400, -600);
+  scene.add(fill);
 
-function setView(key) {
-  const v = VIEWS[key];
-  if (!v) return;
-  camera.position.set(...v.pos);
-  controls.target.set(...v.target);
-  controls.update();
-  document.querySelectorAll('#dock button').forEach(b => b.classList.remove('on'));
-  const map = { '3d': 'btn3d', 'top': 'btnTop', 't1': 'btnT1', 't5': 'btnT5', 't9': 'btnT9' };
-  document.getElementById(map[key])?.classList.add('on');
+  const VIEWS = {
+    '3d':  { pos: [620, 620, 1280], target: [0, 0, -40] },
+    'top': { pos: [0, 2350, 10],    target: [0, 0, -30] },
+    't1':  { pos: [260, 140, 175],  target: [240, 2, 70] },
+    't5':  { pos: [-20, 200, -640], target: [-22, 4, -810] },
+    't9':  { pos: [265, 220, 910],  target: [285, 5, 765] },
+  };
+
+  function setView(key) {
+    const v = VIEWS[key];
+    if (!v) return;
+    camera.position.set(...v.pos);
+    controls.target.set(...v.target);
+    controls.update();
+    document.querySelectorAll('#dock button').forEach(b => b.classList.remove('on'));
+    const map = { '3d': 'btn3d', 'top': 'btnTop', 't1': 'btnT1', 't5': 'btnT5', 't9': 'btnT9' };
+    document.getElementById(map[key])?.classList.add('on');
+  }
+
+  document.getElementById('btn3d').onclick = () => setView('3d');
+  document.getElementById('btnTop').onclick = () => setView('top');
+  document.getElementById('btnT1').onclick = () => setView('t1');
+  document.getElementById('btnT5').onclick = () => setView('t5');
+  document.getElementById('btnT9').onclick = () => setView('t9');
+
+  let loadedRoot = null;
+  const loader = new GLTFLoader();
+
+  function mountGltf(gltf) {
+    if (loadedRoot) scene.remove(loadedRoot);
+    loadedRoot = gltf.scene;
+    loadedRoot.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = /Buildings_|StartGantry|Floodlights|PalmTrees|Terrain_Crust/.test(o.name);
+      o.receiveShadow = true;
+    });
+    scene.add(loadedRoot);
+    setView('3d');
+    loadEl.classList.add('hide');
+    window.__yasStandalone = { scene, camera, controls, renderer, root: loadedRoot, setView };
+  }
+
+  function loadFromFile(file) {
+    if (!file) return;
+    localBox.style.display = 'none';
+    loadMsg.style.display = 'block';
+    loadMsg.textContent = `Parsing ${file.name}…`;
+    file.arrayBuffer().then(buf => {
+      loader.parse(buf, '', mountGltf, err => {
+        loadMsg.textContent = 'Failed to parse .glb: ' + err.message;
+        console.error(err);
+      });
+    });
+  }
+
+  glbPicker.addEventListener('change', e => loadFromFile(e.target.files[0]));
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer?.files?.length) loadFromFile(e.dataTransfer.files[0]);
+  });
+
+  if (location.protocol !== 'file:') {
+    loader.load('./yas-marina-2026.glb', mountGltf, xhr => {
+      if (xhr.total) {
+        const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
+        loadMsg.textContent = `Loading standalone Yas Marina 2026 (.glb)… ${pct}%`;
+      }
+    }, err => {
+      loadMsg.style.display = 'none';
+      localBox.style.display = 'block';
+      console.error(err);
+    });
+  }
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  renderer.setAnimationLoop(() => {
+    controls.update();
+    renderer.render(scene, camera);
+  });
 }
 
-document.getElementById('btn3d').onclick = () => setView('3d');
-document.getElementById('btnTop').onclick = () => setView('top');
-document.getElementById('btnT1').onclick = () => setView('t1');
-document.getElementById('btnT5').onclick = () => setView('t5');
-document.getElementById('btnT9').onclick = () => setView('t9');
-
-let loadedRoot = null;
-const loader = new GLTFLoader();
-loader.load('./yas-marina-2026.glb', gltf => {
-  loadedRoot = gltf.scene;
-  loadedRoot.traverse(o => {
-    if (!o.isMesh) return;
-    const isShadowCaster = /Buildings_|StartGantry|Floodlights|PalmTrees|Terrain_Crust/.test(o.name);
-    o.castShadow = isShadowCaster;
-    o.receiveShadow = true;
-  });
-  scene.add(loadedRoot);
-  setView('3d');
-  document.getElementById('loading').classList.add('hide');
-  window.__yasStandalone = { scene, camera, controls, renderer, root: loadedRoot, setView };
-}, undefined, err => {
-  document.getElementById('loading').textContent = 'Failed to load yas-marina-2026.glb: ' + err.message;
+boot().catch(err => {
+  loadMsg.style.display = 'none';
+  localBox.style.display = 'block';
   console.error(err);
-});
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-renderer.setAnimationLoop(() => {
-  controls.update();
-  renderer.render(scene, camera);
 });
 </script>
 </body>

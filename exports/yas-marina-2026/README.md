@@ -10,7 +10,15 @@ This folder is a **100% standalone export** of the 2026 Yas Marina Circuit (Abu 
 | `centerline.json` | Real 2026 F1 main track 3D centerline (`[x, y, z]` in metres, 5.304 km, real OpenF1 elevation profile `0.0–10.9 m`), aligned 1:1 to `yas-marina-2026.glb`. |
 | `pitlane.json` | Exact 2026 pit lane 3D centerline (`8 m` width) + Turn 1 underground tunnel index range (`[322, 362]`), aligned 1:1 to `yas-marina-2026.glb`. |
 | `metadata.json` | Summary metadata (origin offset, bounding metrics, layer names, texture info). |
-| `index.html` | Standalone Three.js viewer for `yas-marina-2026.glb` with direct download buttons. |
+| `index.html` | Self-contained Three.js viewer (`./lib/` bundled inside this folder — zero external dependencies). |
+| `start-viewer.bat` / `start-viewer.sh` | One-click local launcher for Windows / macOS / Linux (starts a local HTTP server and opens the viewer automatically). |
+| `lib/` | Bundled Three.js r170 runtime (`three.module.min.js`, `OrbitControls.js`, `GLTFLoader.js`, `BufferGeometryUtils.js`). |
+
+## Opening Locally
+
+- **Windows:** Double-click `start-viewer.bat` (auto-opens in your browser with the `.glb` loaded).
+- **macOS / Linux:** Run `./start-viewer.sh` (or `python3 -m http.server 8080` inside this folder and open `http://localhost:8080/`).
+- **Direct double-click on `index.html` (`file://`):** Because browsers block auto-fetching local `.glb` files over `file://`, click **Open yas-marina-2026.glb** (or drag and drop `yas-marina-2026.glb` onto the page).
 
 ## Coordinate System & Scale
 
