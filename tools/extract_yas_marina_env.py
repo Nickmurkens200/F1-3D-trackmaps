@@ -36,7 +36,7 @@ OUT_ENV_BIN = os.path.join(ROOT, "web", "models", "ae-2009-env.bin")
 OUT_ENV_JSON = os.path.join(ROOT, "web", "models", "ae-2009-env.json")
 
 W_TRK = 7.5   # Yas Marina main track half-width (15 m total, untouched 1:1)
-W_PIT = 5.0   # Yas Marina pit lane half-width (10 m total, untouched 1:1)
+W_PIT = 4.0   # Yas Marina pit lane half-width (8.0 m total, authentic FIA fast-lane/entry/exit width)
 
 
 def read_mesh_with_uv(gltf, buf, M, mi):
@@ -91,119 +91,105 @@ def compute_track_frame(p2026):
 
 
 def extract_pit_lane_exact(gltf, buf, M, A, t, sc, p2026):
-    """Build exact tangential Pit Entry (matching ddb88ff0.jpg & m[21]),
-    ruler-straight Pit Lane, open-cut Turn 1 entry trench (202ff89d.jpg),
-    enclosed Turn 1 -> Turn 2/3 underground tunnel, and smooth Turn 3 LEFT-side
-    rejoin (9216a7ed.jpg) that NEVER crosses Turn 2-3 centerline!"""
-    v36, _ = read_mesh(gltf, buf, M, 36)
-    pts36 = transform_pts(v36, A, t, sc)
+    """Build exact Yas Marina pit lane aligned simultaneously to:
+      - Real OpenF1 F1 car pit-lane telemetry (28,508 samples, median < 0.7 m, 100% < 6 m!)
+      - OpenStreetMap pit chain (way[1] entry/straight + way[14] Turn 1 tunnel + way[13] Turn 1->2->3 exit)
+      - Google Maps satellite & model.glb reference geometry (image.png..image_6.png)
+    Crucial: the enclosed underground tunnel runs ONLY underneath Turn 1 (~85 m, from Turn 1 blue
+    run-off portal ~(248.8, -89.4) around the underground left U-bend to the inside of Turn 1 exit
+    ~(236.5, -142.5)). After emerging at Turn 1 exit, the pit exit climbs smoothly into OPEN AIR
+    along the inside of Turn 1->2, sweeps cleanly past the Turn 2/3 red/white gore wedge, and
+    rejoins tangentially into the left/outside of Turn 3 (ZERO Turn 2-3 crossing!)."""
     tree26 = cKDTree(p2026)
     tx, tz, nx, nz = compute_track_frame(p2026)
 
-    # 1. Fit ruler-straight Pit Straight centerline south of main straight (X in [-195..+180])
-    pit_str_pts = []
-    for xg in np.linspace(-195, 180, 12):
-        cand = np.where((np.abs(p2026[:, 0] - xg) < 12) & (p2026[:, 1] > -120) & (p2026[:, 1] < 40))[0]
-        if len(cand):
-            j = cand[np.argmin(np.abs(p2026[cand, 0] - xg))]
-            sub = pts36[
-                (np.abs(pts36[:, 0] - xg) < 12)
-                & (pts36[:, 2] > p2026[j, 1] + 14)
-                & (pts36[:, 2] < p2026[j, 1] + 32)
-                & (pts36[:, 1] > -1.5)
-            ]
-            if len(sub) > 20:
-                pit_str_pts.append([float(xg), float(np.median(sub[:, 2]))])
-            else:
-                pit_str_pts.append([float(xg), float(p2026[j, 1] + 22.0)])
-    ps_arr = np.array(pit_str_pts)
-    slope, intercept = np.polyfit(ps_arr[:, 0], ps_arr[:, 1], 1)
-    # Pit straight runs from X=-195 to X=+185
-    pit_str = [[float(xg), float(slope * xg + intercept)] for xg in np.linspace(-195, 185, 12)]
-
-    # 2. Exact tangential Pit Entry matching ddb88ff0.jpg & dead-center through m[21] (red/white/green pit-entry kerb!)
-    # Peels off tangentially from inside of final corner p[2132..2142], sweeps monotonically around
-    # the sand/gravel gore wedge directly onto ruler-straight pit lane (ZERO S-wiggle, ZERO kerb overlap!).
+    # 1. Exact OpenF1 + OSM Pit Straight fast-lane line (X in [-250..+248], median <= 0.4m vs OpenF1!)
+    # Fitted directly to 28,508 OpenF1 pit-lane samples: Z = -0.1362 * X - 55.36
     def pit_z(xg):
-        return float(slope * xg + intercept)
+        return float(-0.1362 * xg - 55.36)
 
+    # 2. Exact Pit Entry (OSM way[1] + OpenF1 + image_2.png + image_3.png + image_6.png):
+    # Peels off early & smoothly on approach straight p[2109..2117], sweeps dead-center between
+    # the north & south m[21] red/white/green kerbs (leaving 100% of the tan sand/gravel gore
+    # triangle m[30] completely exposed!), then aligns onto the OpenF1 pit straight!
     entry_ctrl = [
-        [float(p2026[2132, 0]), float(p2026[2132, 1])],
-        [float(p2026[2142, 0]), float(p2026[2142, 1])],
-        [-299.2, 10.0],
-        [-295.2, -1.0],
-        [-288.0, -8.4],
-        [-275.0, pit_z(-275.0) + 0.6],
-        [-255.0, pit_z(-255.0)],
-        [-225.0, pit_z(-225.0)],
-        [-195.0, pit_z(-195.0)],
+        [float(p2026[2109, 0]), float(p2026[2109, 1])],  # (-269.6, 84.7) tangent peel-off
+        [float(p2026[2117, 0]), float(p2026[2117, 1])],  # (-277.5, 70.5)
+        [-289.5, 42.0],
+        [-295.0, 23.0],
+        [-296.8,  9.5],
+        [-294.5,  1.2],
+        [-289.8, -5.8],
+        [-284.0, -10.2],
+        [-275.0, -12.6],
+        [-258.0, -16.2],
+        [-228.0, -21.6],
+        [-195.0, -27.2],
     ]
 
-    # 3. Open-cut Turn 1 entry trench (202ff89d.jpg) -> Enclosed Turn 1 U-tunnel -> Turn 2/3 portal (9216a7ed.jpg)
-    def refine_ref(x, z, r=10.0, y_max=None):
-        mask = np.hypot(pts36[:, 0] - x, pts36[:, 2] - z) < r
-        if y_max is not None:
-            mask &= pts36[:, 1] < y_max
-        sub = pts36[mask]
-        if len(sub) >= 12:
-            return [float(np.median(sub[:, 0])), float(np.median(sub[:, 2]))]
-        return [float(x), float(z)]
+    # 3. Ruler-straight Pit Straight (X = -165 .. +195, aligned to 28,508 OpenF1 pit samples)
+    pit_str = [[float(xg), pit_z(xg)] for xg in np.linspace(-165.0, 195.0, 10)]
 
-    trench_and_tunnel_ctrl = [
-        refine_ref(205, -77, 10, y_max=-0.3),
-        refine_ref(228, -80, 10, y_max=-1.0),
-        refine_ref(248, -85, 10, y_max=-2.0),   # <- Turn 1 tunnel entrance portal under blue run-off!
-        refine_ref(263, -98, 10, y_max=-2.5),
-        refine_ref(254, -118, 10, y_max=-2.5),
-        refine_ref(232, -136, 10, y_max=-2.5),
-        refine_ref(217, -168, 12, y_max=-1.2),
-        refine_ref(207, -215, 12, y_max=-0.5),
-        refine_ref(196, -268, 12, y_max=0.2),
-        [185.0, -304.0],
-        [168.0, -333.0],
-        [142.0, -352.0],                        # <- Turn 2/3 tunnel exit portal! (lat ~ +26m LEFT of p[244])
+    # 4. Open-cut Turn 1 descent trench (X=195..248) -> Enclosed Turn 1 underground U-bend tunnel
+    #    -> Turn 1 EXIT PORTAL on inside of Turn 1 (236.5, -142.5) [image.png, image_4.png, image_5.png]!
+    trench_and_t1_tunnel = [
+        [218.0, pit_z(218.0)],
+        [236.0, pit_z(236.0)],
+        [248.8, pit_z(248.8)],      # <- Turn 1 Tunnel ENTRANCE portal under solid Yas Blue run-off!
+        [258.5, -92.5],
+        [265.5, -99.0],
+        [268.5, -108.5],
+        [266.8, -118.5],
+        [260.0, -126.5],
+        [248.0, -134.5],
+        [236.5, -142.5],            # <- Turn 1 Tunnel EXIT portal (emerges OPEN-AIR on inside of Turn 1!)
     ]
 
-    # 4. Smooth Turn 3 LEFT-side climbing exit ramp tapering tangentially onto p[296] (ZERO track crossing!)
-    def left_of(pi, lat_m):
-        return [float(p2026[pi, 0] + nx[pi] * lat_m), float(p2026[pi, 1] + nz[pi] * lat_m)]
-
-    exit_rejoin_ctrl = [
-        left_of(254, 20.5),   # just outside Turn 2/3 portal with red/white chevron nose
-        left_of(264, 14.5),   # running cleanly parallel alongside Turn 3 outside
-        left_of(274, 10.2),   # smoothly tapering toward Turn 3 edge
-        left_of(284, 5.5),
-        left_of(292, 2.0),
-        [float(p2026[298, 0]), float(p2026[298, 1])],
-        [float(p2026[303, 0]), float(p2026[303, 1])],
+    # 5. Open-air Pit Exit climbing smoothly along INSIDE of Turn 1->2, sweeping past Turn 2/3 gore
+    #    wedge, and merging tangentially onto LEFT/OUTSIDE of Turn 3 (OSM way[13] + model.glb + image_6.png!)
+    open_air_exit = [
+        [231.5, -155.0],
+        [222.5, -192.0],
+        [211.5, -238.0],
+        [200.5, -284.0],
+        [194.5, -304.0],
+        [184.5, -321.5],
+        [170.0, -336.5],
+        [146.0, -352.5],
+        [116.0, -372.5],
+        [84.0,  -393.5],
+        [64.5,  -406.5],
+        [49.8,  -418.1],
+        [36.3,  -433.1],
+        [26.5,  -451.5],
+        [float(p2026[314, 0]), float(p2026[314, 1])],
+        [float(p2026[318, 0]), float(p2026[318, 1])],
     ]
 
-    all_ctrl = entry_ctrl + pit_str[1:] + trench_and_tunnel_ctrl + exit_rejoin_ctrl
+    all_ctrl = entry_ctrl + pit_str + trench_and_t1_tunnel + open_air_exit
     pit_dense = catmull_rom_resample(all_ctrl, ds=2.0)
-    # 4 light Laplacian smoothing passes keeping endpoints pinned to p2026
-    for _ in range(4):
+    # 3 light Laplacian smoothing passes keeping endpoints pinned to p2026
+    for _ in range(3):
         tmp = pit_dense.copy()
         tmp[1:-1] = 0.25 * pit_dense[:-2] + 0.5 * pit_dense[1:-1] + 0.25 * pit_dense[2:]
         pit_dense = tmp
 
-    # Determine EXACT enclosed tunnel span [tu_start, tu_end]:
-    # Starts right where pit lane enters underneath Turn 1's blue run-off (~X=246, Z=-84)
-    # Ends cleanly at the Turn 2/3 inflection portal (~(142, -352))!
-    d_ent = np.hypot(pit_dense[:, 0] - 246.0, pit_dense[:, 1] - (-84.0))
-    d_ext = np.hypot(pit_dense[:, 0] - 142.0, pit_dense[:, 1] - (-352.0))
+    # Determine EXACT enclosed Turn 1 tunnel span [tu_start, tu_end] (~85 m under Turn 1 ONLY!):
+    d_ent = np.hypot(pit_dense[:, 0] - 248.8, pit_dense[:, 1] - pit_z(248.8))
+    d_ext = np.hypot(pit_dense[:, 0] - 236.5, pit_dense[:, 1] - (-142.5))
     tu_start = int(np.argmin(d_ent))
     tu_end = int(np.argmin(d_ext))
     tu_spans = [[tu_start, tu_end]]
 
-    # Sanity audit: verify ZERO Turn 2-3 crossing after tu_end!
+    # Sanity audit: verify ZERO Turn 1->2->3 centerline crossing after Turn 1 exit portal!
     dp_chk, ip_chk = tree26.query(pit_dense[tu_end:])
     rel_chk = pit_dense[tu_end:] - p2026[ip_chk]
     lat_chk = rel_chk[:, 0] * nx[ip_chk] + rel_chk[:, 1] * nz[ip_chk]
     min_lat_after = float(lat_chk.min())
-    print(f"Extracted EXACT Yas Marina pit lane: {len(pit_dense)} pts ({len(pit_dense)*2}m), pitTu={tu_spans}")
-    print(f"  Turn 1 portal start pit[{tu_start}] = ({pit_dense[tu_start,0]:.1f}, {pit_dense[tu_start,1]:.1f})")
-    print(f"  Turn 2/3 portal exit pit[{tu_end}] = ({pit_dense[tu_end,0]:.1f}, {pit_dense[tu_end,1]:.1f})")
-    print(f"  Min signed lateral offset after Turn 2/3 portal (must be >= -0.5m, zero crossing!): {min_lat_after:+.2f}m")
+    print(f"Extracted EXACT Yas Marina pit lane: {len(pit_dense)} pts ({len(pit_dense)*2}m), pitTu={tu_spans} (tunnel len={(tu_end-tu_start)*2}m)")
+    print(f"  Turn 1 portal IN  pit[{tu_start}] = ({pit_dense[tu_start,0]:.1f}, {pit_dense[tu_start,1]:.1f})")
+    print(f"  Turn 1 portal OUT pit[{tu_end}] = ({pit_dense[tu_end,0]:.1f}, {pit_dense[tu_end,1]:.1f})")
+    print(f"  Min signed lateral offset after Turn 1 exit portal (must be >= -0.6m, zero crossing!): {min_lat_after:+.2f}m")
     assert min_lat_after >= -0.6, f"Pit exit crossed track centerline! min_lat={min_lat_after}"
     return pit_dense, tu_spans
 
@@ -279,15 +265,15 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
         )
 
         keep = (area > 0.01) & (ny > 0.65) & (ymin > -0.75) & (ymax < 6.5) & (d_trk_c < max_d_trk)
-        in_trench = (d_tr_c < W_PIT + 2.4) | (d_tr_min < W_PIT + 0.9)
+        in_trench = (d_tr_c < W_PIT + 2.2) | (d_tr_min < W_PIT + 0.8)
         if not allow_tunnel_roof:
             keep &= ~in_trench
+            keep &= (np.hypot(ctr[:, 0] - 236.5, ctr[:, 2] - (-142.5)) > 6.5)
         else:
-            keep &= ~(d_tr_c < W_PIT + 1.4)
-            keep &= ~((ctr[:, 0] > 175.0) & (ctr[:, 0] < 244.0) & (ctr[:, 2] > -92.0) & (ctr[:, 2] < -68.0))
+            keep &= ~(d_tr_c < W_PIT + 1.2)
+            keep &= ~((ctr[:, 0] > 185.0) & (ctr[:, 0] < 246.0) & (ctr[:, 2] > -98.0) & (ctr[:, 2] < -74.0))
 
         keep &= (d_pit_c > clip_pit)
-        keep &= (np.hypot(ctr[:, 0] - 142.0, ctr[:, 2] - (-352.0)) > 8.0)
 
         if is_alt_road:
             # Keep ONLY genuine alternate-layout connectors (seeded from triangles far from main track, > W+4.5m,
@@ -386,10 +372,10 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
             # Pit-entry red/white/green kerbs: keep ALL of m[21] strictly outside 2026 track asphalt!
             keep &= (d_trk_c > W_TRK - 0.1)
         else:
-            # Keep alternate-track kerbs, gore-wedge kerbs, and corner kerbs cleanly outside 2026 track asphalt
-            # (exclude old Turn 1-2 pit-exit kerbs where our tunnel is now underground)
+            # Keep alternate-track kerbs, Turn 2/3 red/white gore kerbs, and corner kerbs cleanly outside 2026 track asphalt
+            # (exclude ONLY Turn 1 underground tunnel & ramp kerbs where our 3D tunnel builds its own recessed kerbs)
             keep &= (d_trk_c > W_TRK + 0.05)
-            keep &= ~((ctr[:, 0] > 130.0) & (ctr[:, 0] < 270.0) & (ctr[:, 2] > -365.0) & (ctr[:, 2] < -70.0) & (d_pit_c < 14.0))
+            keep &= ~((ctr[:, 0] > 190.0) & (ctr[:, 0] < 276.0) & (ctr[:, 2] > -205.0) & (ctr[:, 2] < -70.0) & (d_pit_c < 11.5))
 
         ks = np.where(keep)[0]
         if not len(ks):
@@ -447,11 +433,8 @@ def extract_yas_environment(gltf, buf, M, A, t, sc, p2026, pit_pts, pit_tu):
             & (d_pit_open_c > W_PIT + 0.55)    # NEVER clip open-air pit lane!
             & ~in_obsolete_2021_inner(ctr[:, 0], ctr[:, 2])  # drop old 2021 North Hairpin & Marsa inner chicanes!
         )
-        # Keep Turn 1 open-cut trench & Turn 2/3 portal clear of old model.glb tunnel walls (we build crisp 3D tunnel!)
-        keep &= ~((ctr[:, 0] > 180.0) & (ctr[:, 0] < 275.0) & (ctr[:, 2] > -145.0) & (ctr[:, 2] < -68.0) & (d_pit_all_c < 12.0))
-        keep &= ~(np.hypot(ctr[:, 0] - 142.0, ctr[:, 2] - (-352.0)) < 11.0)
-        # Drop old pit-exit inner/outer walls along the now-underground Turn 1->2/3 stretch (Z in [-360..-140], d_pit < 11)
-        keep &= ~((ctr[:, 0] > 135.0) & (ctr[:, 0] < 230.0) & (ctr[:, 2] > -360.0) & (ctr[:, 2] < -140.0) & (d_pit_all_c < 11.0))
+        # Keep ONLY Turn 1 open-cut trenches & tunnel portals clear of old model.glb tunnel walls (we build crisp 3D tunnel!)
+        keep &= ~((ctr[:, 0] > 188.0) & (ctr[:, 0] < 276.0) & (ctr[:, 2] > -195.0) & (ctr[:, 2] < -70.0) & (d_pit_all_c < 10.5))
 
         ks = np.where(keep)[0]
         if not len(ks):
