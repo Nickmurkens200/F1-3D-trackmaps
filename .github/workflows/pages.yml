@@ -23,6 +23,7 @@ jobs:
           mkdir -p site/yas-marina
           cp -r web/. site/
           cp -r exports/yas-marina-2026/. site/yas-marina/
+          python3 -c "import shutil; shutil.make_archive('site/yas-marina/yas-marina-2026', 'zip', 'exports', 'yas-marina-2026')"
           touch site/.nojekyll
           du -sh site
       - uses: actions/configure-pages@v5
